@@ -1,0 +1,504 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package com.monoboard.app.keyboard
+
+import android.text.InputType
+import android.util.SparseArray
+import android.view.KeyEvent
+import android.view.inputmethod.InputMethodSubtype
+import androidx.core.util.forEach
+import androidx.core.view.inputmethod.EditorInfoCompat
+import androidx.core.view.inputmethod.InputContentInfoCompat
+import com.monoboard.app.event.Event
+import com.monoboard.app.event.HardwareEventDecoder
+import com.monoboard.app.event.HardwareKeyboardEventDecoder
+import com.monoboard.app.keyboard.internal.LayoutDirective
+import com.monoboard.app.keyboard.internal.keyboard_parser.floris.KeyCode
+import com.monoboard.app.latin.EmojiAltPhysicalKeyDetector
+import com.monoboard.app.latin.LatinIME
+import com.monoboard.app.RichInputMethodManager
+import com.monoboard.app.latin.common.Constants
+import com.monoboard.app.latin.common.InputPointers
+import com.monoboard.app.latin.common.combiningRange
+import com.monoboard.app.latin.common.moveStepsToCharCount
+import com.monoboard.app.latin.inputlogic.InputLogic
+import com.monoboard.app.latin.settings.Settings
+import com.monoboard.app.latin.utils.RecapitalizeMode
+import com.monoboard.app.latin.utils.SubtypeSettings
+import com.monoboard.app.latin.utils.prefs
+import kotlin.math.abs
+
+class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inputLogic: InputLogic) : KeyboardActionListener {
+
+    private val connection = inputLogic.mConnection
+    private val emojiAltPhysicalKeyDetector by lazy { EmojiAltPhysicalKeyDetector(latinIME.resources) }
+
+    // We expect to have only one decoder in almost all cases, hence the default capacity of 1.
+    // If it turns out we need several, it will get grown seamlessly.
+    private val hardwareEventDecoders: SparseArray<HardwareEventDecoder> = SparseArray(1)
+
+    private val keyboardSwitcher = KeyboardSwitcher.getInstance()
+    private val settings = Settings.getInstance()
+    override fun onPressKey(primaryCode: Int, repeatCount: Int, pointerCount: Int) {
+        metaOnPressKey(primaryCode)
+        keyboardSwitcher.onPressKey(primaryCode, pointerCount, latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
+    }
+
+    override fun onLongPressKey(primaryCode: Int) {
+        metaOnLongPressKey(primaryCode)
+    }
+
+    override fun onReleaseKey(primaryCode: Int, withSliding: Boolean) {
+        metaOnReleaseKey(primaryCode)
+        keyboardSwitcher.onReleaseKey(primaryCode, withSliding, latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
+    }
+
+    override fun onKeyUp(keyCode: Int, keyEvent: KeyEvent): Boolean {
+        emojiAltPhysicalKeyDetector.onKeyUp(keyEvent)
+        if (!settings.current.mEnableHardwareKeyboard)
+            return false
+
+        val keyIdentifier = keyEvent.deviceId.toLong() shl 32 + keyEvent.keyCode
+        return inputLogic.mCurrentlyPressedHardwareKeys.remove(keyIdentifier)
+    }
+
+    override fun onKeyDown(keyCode: Int, keyEvent: KeyEvent): Boolean {
+        emojiAltPhysicalKeyDetector.onKeyDown(keyEvent)
+        if (!settings.current.mEnableHardwareKeyboard)
+            return false
+
+        val event: Event = getHardwareKeyEventDecoder(keyEvent.deviceId).decodeHardwareKey(keyEvent)
+
+        if (event.isHandled) {
+            inputLogic.onCodeInput(
+                settings.current, event,
+                keyboardSwitcher.getKeyboardCapsMode(), // TODO: this is not necessarily correct for a hardware keyboard right now
+                keyboardSwitcher.getCurrentKeyboardScript(),
+                latinIME.mHandler
+            )
+            return true
+        }
+        return false
+    }
+
+    override fun onCodeInput(primaryCode: Int, x: Int, y: Int, isKeyRepeat: Boolean) {
+        when (primaryCode) {
+            KeyCode.TOGGLE_AUTOCORRECT -> return settings.toggleAutoCorrect()
+            KeyCode.TOGGLE_INCOGNITO_MODE -> {
+                settings.toggleAlwaysIncognitoMode()
+                return
+            }
+        }
+        if (Settings.getValues().mIsLocked && KeyCode.isIsBlockedWhenLocked(primaryCode))
+            return
+        if (primaryCode == KeyCode.DELETE && settings.current.mForwardDelete
+            && !connection.hasSelection() && keyboardSwitcher.isShiftActiveForForwardDelete()) {
+            if (handleForwardDeleteTap()) return
+        }
+        val mkv = keyboardSwitcher.mainKeyboardView
+
+        // checking if the character is a combining accent
+        val event = if (primaryCode in combiningRange) { // todo: should this be done later, maybe in inputLogic?
+            Event.createSoftwareDeadEvent(primaryCode, 0, metaState, mkv.getKeyX(x), mkv.getKeyY(y), null)
+        } else {
+            // todo:
+            //  setting meta shift should only be done for arrow and similar cursor movement keys
+            //  should only be enabled once it works more reliably (currently depends on app for some reason)
+//            if (mkv.keyboard?.mId?.isAlphabetShiftedManually == true)
+//                Event.createSoftwareKeypressEvent(primaryCode, metaState or KeyEvent.META_SHIFT_ON, mkv.getKeyX(x), mkv.getKeyY(y), isKeyRepeat)
+//            else Event.createSoftwareKeypressEvent(primaryCode, metaState, mkv.getKeyX(x), mkv.getKeyY(y), isKeyRepeat)
+            Event.createSoftwareKeypressEvent(primaryCode, metaState, mkv.getKeyX(x), mkv.getKeyY(y), isKeyRepeat)
+        }
+        latinIME.onEvent(event)
+        metaAfterCodeInput(primaryCode)
+    }
+
+    override fun onTextInput(text: String?) = latinIME.onTextInput(text)
+
+    override fun onContent(content: InputContentInfoCompat) {
+        val editorInfo = latinIME.currentInputEditorInfo
+        val editorMimeTypes = EditorInfoCompat.getContentMimeTypes(editorInfo)
+        if (editorMimeTypes.any { content.description.hasMimeType(it) }) {
+            connection.commitContent(content, editorInfo)
+        } else if (editorMimeTypes.isEmpty()) { // make the fallback optional?
+            latinIME.clipboardHistoryManager.pasteWithoutChangingClips(content)
+        }
+    }
+
+    override fun onStartBatchInput() = latinIME.onStartBatchInput()
+
+    override fun onUpdateBatchInput(batchPointers: InputPointers?) = latinIME.onUpdateBatchInput(batchPointers)
+
+    override fun onEndBatchInput(batchPointers: InputPointers?) = latinIME.onEndBatchInput(batchPointers)
+
+    override fun onCancelBatchInput() = latinIME.onCancelBatchInput()
+
+    // User released a finger outside any key
+    override fun onCancelInput() { }
+
+    override fun onFinishSlidingInput() =
+        keyboardSwitcher.onFinishSlidingInput(latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
+
+    override fun onCustomRequest(request: KeyboardActionListener.CustomAction) = when (request) {
+        KeyboardActionListener.CustomAction.SHOW_INPUT_METHOD_PICKER -> latinIME.showInputPickerDialog()
+        KeyboardActionListener.CustomAction.TOUCHPAD_ON -> {
+            keyboardSwitcher.mainKeyboardView?.alpha = 0.5f
+            true
+        }
+        KeyboardActionListener.CustomAction.TOUCHPAD_OFF -> {
+            keyboardSwitcher.mainKeyboardView?.alpha = 1f
+            true
+        }
+    }
+
+    override fun onHorizontalSpaceSwipe(steps: Int): Boolean = when (Settings.getValues().mSpaceSwipeHorizontal) {
+        KeyboardActionListener.SwipeAction.MOVE_CURSOR -> onMoveCursorHorizontally(steps)
+        KeyboardActionListener.SwipeAction.MOVE_WORD -> onMoveCursorByWord(steps)
+        KeyboardActionListener.SwipeAction.TOGGLE_NUMPAD -> {
+            toggleLayout(LayoutDirective.Utility.NUMPAD, latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
+            true
+        }
+        KeyboardActionListener.SwipeAction.TOGGLE_DPAD -> {
+            toggleLayout(LayoutDirective.Utility.DPAD, latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
+            true
+        }
+        else -> false
+    }
+
+    override fun onVerticalSpaceSwipe(steps: Int): Boolean = when (Settings.getValues().mSpaceSwipeVertical) {
+        KeyboardActionListener.SwipeAction.MOVE_CURSOR -> onMoveCursorVertically(steps)
+        KeyboardActionListener.SwipeAction.TOGGLE_NUMPAD -> {
+            toggleLayout(LayoutDirective.Utility.NUMPAD, latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
+            true
+        }
+        KeyboardActionListener.SwipeAction.TOGGLE_DPAD -> {
+            toggleLayout(LayoutDirective.Utility.DPAD, latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
+            true
+        }
+        KeyboardActionListener.SwipeAction.HIDE_KEYBOARD -> {
+            latinIME.requestHideSelf(0)
+            true
+        }
+        KeyboardActionListener.SwipeAction.TOUCHPAD_MODE -> {
+            // Activate touchpad mode - the actual cursor movement will be handled in PointerTracker
+
+            // Activation and ensure enough room for navigation.
+            val requiredSteps = 8
+
+            if (abs(steps) >= requiredSteps) {
+                TouchpadHandler.setTouchpadModeActive(true)
+                true
+            } else {
+                false
+            }
+        }
+        else -> false
+    }
+
+    override fun onEndSpaceSwipe() {
+    }
+
+    override fun toggleLayout(layout: LayoutDirective.Utility, autoCapsFlags: Int, recapitalizeMode: RecapitalizeMode?) {
+        keyboardSwitcher.toggleLayout(layout, autoCapsFlags, recapitalizeMode)
+    }
+
+    override fun onLongPressAlphaSymbolForNumpad() {
+        keyboardSwitcher.onLongPressAlphaSymbolForNumpad()
+    }
+
+    override fun onMoveDeletePointer(steps: Int) {
+        inputLogic.finishInput()
+        val multipliedSteps = steps * settings.current.mDeleteSwipeIntensity
+        if (settings.current.mForwardDelete && keyboardSwitcher.isShiftActiveForForwardDelete()) {
+            // mirrored deletion: expand / shrink the selection to the right of the cursor
+            val start = connection.expectedSelectionStart
+            val end = connection.expectedSelectionEnd + forwardActualSteps(-multipliedSteps)
+            if (end < start) return
+            connection.setSelection(start, end)
+            return
+        }
+        val end = connection.expectedSelectionEnd
+        val actualSteps = if (settings.current.mDeleteSwipeByWord)
+            connection.getWordMoveCharCount(multipliedSteps)
+        else
+            actualSteps(multipliedSteps)
+        val start = connection.expectedSelectionStart + actualSteps
+        if (start > end) return
+        connection.setSelection(start, end)
+    }
+
+    // char delta for forward deletion: positive expands the selection to the right,
+    // negative shrinks it from the right (mirrors actualSteps for backward deletion)
+    private fun forwardActualSteps(steps: Int): Int {
+        if (settings.current.mDeleteSwipeByWord) {
+            return connection.getForwardDeleteCharCount(steps)
+        }
+        val text = if (steps > 0) connection.getTextAfterCursor(steps * 4, 0) ?: return steps
+        else connection.getSelectedText(0) ?: return steps
+        return moveStepsToCharCount(text, steps)
+    }
+
+    // shift + tap delete: forward-delete one grapheme (or one word in word mode),
+    // times the delete swipe intensity, by selecting first and deleting the selection
+    private fun handleForwardDeleteTap(): Boolean {
+        inputLogic.finishInput()
+        val start = connection.expectedSelectionStart
+        if (start < 0) return false
+        val delta = forwardActualSteps(settings.current.mDeleteSwipeIntensity)
+        if (delta <= 0) return false
+        connection.setSelection(start, start + delta)
+        onCodeInput(KeyCode.DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
+        return true
+    }
+
+    private fun actualSteps(steps: Int): Int {
+        val text = if (steps > 0) connection.getSelectedText(0) ?: return steps
+        else connection.getTextBeforeCursor(-steps * 4, 0) ?: return steps
+        return moveStepsToCharCount(text, steps)
+    }
+
+    override fun onUpWithDeletePointerActive() {
+        if (!connection.hasSelection()) return
+        inputLogic.finishInput()
+        onCodeInput(KeyCode.DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
+    }
+
+    override fun resetMetaState() {
+        metaState = 0
+    }
+
+    private fun onMoveCursorVertically(steps: Int): Boolean {
+        if (steps == 0) return false
+        val code = if (steps < 0) {
+            KeyCode.ARROW_UP
+        } else {
+            KeyCode.ARROW_DOWN
+        }
+        onCodeInput(code, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
+        return true
+    }
+
+    private fun onMoveCursorHorizontally(rawSteps: Int): Boolean {
+        if (rawSteps == 0) return false
+        // for RTL languages we want to invert pointer movement
+        val rtl = RichInputMethodManager.getInstance().currentSubtype.isRtlSubtype
+        val steps = (if (rtl) -rawSteps else rawSteps) * settings.current.mCursorSwipeIntensity
+        if (connection.isWordSelectionMode) {
+            inputLogic.finishInput()
+            return connection.extendSelectionBySteps(steps)
+        }
+        val moveSteps: Int
+        if (steps < 0) {
+            val text = connection.getTextBeforeCursor(-steps * 4, 0) ?: return false
+            moveSteps = moveStepsToCharCount(text, steps)
+            if (moveSteps == 0) {
+                // some apps don't return any text via input connection, and the cursor can't be moved
+                // we fall back to virtually pressing the left/right key one or more times instead
+                repeat(-steps) {
+                    onCodeInput(if (rtl) KeyCode.ARROW_RIGHT else KeyCode.ARROW_LEFT, Constants.NOT_A_COORDINATE,
+                        Constants.NOT_A_COORDINATE, false)
+                }
+                if (text.isNotEmpty()) {
+                }
+                return true
+            }
+        } else {
+            val text = connection.getTextAfterCursor(steps * 4, 0) ?: return false
+            moveSteps = moveStepsToCharCount(text, steps)
+            if (moveSteps == 0) {
+                // some apps don't return any text via input connection, and the cursor can't be moved
+                // we fall back to virtually pressing the left/right key one or more times instead
+                repeat(steps) {
+                    onCodeInput(if (rtl) KeyCode.ARROW_LEFT else KeyCode.ARROW_RIGHT, Constants.NOT_A_COORDINATE,
+                        Constants.NOT_A_COORDINATE, false)
+                }
+                if (text.isNotEmpty()) {
+                }
+                return true
+            }
+        }
+        inputLogic.setExpectCursorMove()
+
+        // the shortcut below causes issues due to horrible handling of text fields by Firefox and forks
+        // issues:
+        //  * setSelection "will cause the editor to call onUpdateSelection", see: https://developer.android.com/reference/android/view/inputmethod/InputConnection#setSelection(int,%20int)
+        //     but Firefox is simply not doing this within the same word... WTF?
+        //  * inputType is NOT of variant InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT (variant appears to always be 0)
+        //     -> this is "fixed" now using AppWorkarounds.adjustInputType
+        val variation = InputType.TYPE_MASK_VARIATION and Settings.getValues().mInputAttributes.mInputType
+        if (variation != InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
+                && inputLogic.moveCursorByAndReturnIfInsideComposingWord(moveSteps)) {
+            // no need to finish input and restart suggestions if we're still in the word
+            // this is a noticeable performance improvement when moving through long words
+            val newPosition = connection.expectedSelectionStart + moveSteps
+            connection.setSelection(newPosition, newPosition)
+            return true
+        }
+
+        inputLogic.finishInput()
+        val newPosition = connection.expectedSelectionStart + moveSteps
+        connection.setSelection(newPosition, newPosition)
+        inputLogic.restartSuggestionsOnWordTouchedByCursor(settings.current, keyboardSwitcher.currentKeyboardScript)
+        return true
+    }
+
+    // word-by-word cursor movement for the spacebar swipe; each step is one word,
+    // multiplied by the cursor swipe intensity
+    private fun onMoveCursorByWord(rawSteps: Int): Boolean {
+        if (rawSteps == 0) return false
+        val rtl = RichInputMethodManager.getInstance().currentSubtype.isRtlSubtype
+        val steps = (if (rtl) -rawSteps else rawSteps) * settings.current.mCursorSwipeIntensity
+        if (steps == 0) return false
+        if (connection.isWordSelectionMode) {
+            inputLogic.finishInput()
+            return connection.extendSelectionByWord(if (steps > 0) 1 else -1, kotlin.math.abs(steps))
+        }
+        val moveSteps = connection.getWordMoveCharCount(steps)
+        if (moveSteps == 0) return false
+        inputLogic.setExpectCursorMove()
+        val variation = InputType.TYPE_MASK_VARIATION and Settings.getValues().mInputAttributes.mInputType
+        if (variation != InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
+                && inputLogic.moveCursorByAndReturnIfInsideComposingWord(moveSteps)) {
+            val newPosition = connection.expectedSelectionStart + moveSteps
+            connection.setSelection(newPosition, newPosition)
+            return true
+        }
+        inputLogic.finishInput()
+        val newPosition = connection.expectedSelectionStart + moveSteps
+        connection.setSelection(newPosition, newPosition)
+        inputLogic.restartSuggestionsOnWordTouchedByCursor(settings.current, keyboardSwitcher.currentKeyboardScript)
+        return true
+    }
+
+    private fun getHardwareKeyEventDecoder(deviceId: Int): HardwareEventDecoder {
+        hardwareEventDecoders.get(deviceId)?.let { return it }
+
+        // TODO: create the decoder according to the specification
+        val newDecoder = HardwareKeyboardEventDecoder(deviceId)
+        hardwareEventDecoders.put(deviceId, newDecoder)
+        return newDecoder
+    }
+
+    // -------------------------- meta state handling -----------------------------
+
+    // current state
+    // press enables meta
+    // release keeps meta enabled, unless there was a onCodeInput for a different key in between
+    // onCodeInput ends the meta if it was enabled
+    // long press on meta key also ends meta so popups are handled properly
+    // sliding from a meta key to some other words too, though this was not intended (and there are no sliding key input graphics)
+
+    // todo: move meta state tracking to KeyboardState? seems more suitable, also for handling sliding input
+    //  but the issue is that meta state is used in Event to determine whether it's a functional Event (does not add a character)
+    //  (and also it's in the hardware keyEvents which are handled by onKeyUp/Down, but that should be manageable)
+
+    /** actual Android metaState like in KeyEvent */
+    private var metaState = 0
+
+    /** keeps track of the state of meta keys by (Monoboard) KeyCodes */
+    private val metaPressStates = SparseArray<MetaPressState>(4)
+
+    // todo: lock and non-lock versions interact badly: when any of them is released, the meta state is removed
+    //  this is not wanted, especially because the state of the other key is not affected (still looks pressed)
+    private fun metaOnPressKey(primaryCode: Int) {
+        val metaCode = primaryCode.toMetaState() ?: return
+        if (primaryCode.isMetaLock()) {
+            // if unset -> lock, otherwise set to UNSET_ON_RELEASE so it's unset on release
+            if (metaPressStates[primaryCode] != MetaPressState.LOCKED) {
+                metaPressStates[primaryCode] = MetaPressState.LOCKED
+                keyboardSwitcher.mainKeyboardView?.updateLockState(primaryCode, true)
+                metaState = metaState or metaCode
+            } else {
+                metaPressStates[primaryCode] = MetaPressState.UNSET_ON_RELEASE
+            }
+            return
+        }
+        if (metaPressStates[primaryCode] == MetaPressState.RELEASED_BUT_ACTIVE) {
+            // meta key is pressed again without other input -> should be disabled on release
+            metaPressStates[primaryCode] = MetaPressState.UNSET_ON_RELEASE
+        } else {
+            // otherwise just press it normally
+            metaPressStates[primaryCode] = MetaPressState.PRESSED
+        }
+        metaState = metaState or metaCode
+        // pressed graphics are set anyway, no need to lock it
+    }
+
+    // looks like this is not called if there are no popups
+    private fun metaOnLongPressKey(primaryCode: Int) {
+        if (metaPressStates[primaryCode] != MetaPressState.PRESSED) return
+        // we long-pressed a meta key that has popups -> disable so the meta state is not used for the popup
+        metaPressStates[primaryCode] = MetaPressState.UNSET
+        keyboardSwitcher.mainKeyboardView?.updateLockState(primaryCode, false)
+        val metaCode = primaryCode.toMetaState() ?: return
+        metaState = metaState and metaCode.inv()
+    }
+
+    private fun metaOnReleaseKey(primaryCode: Int) {
+        val metaCode = primaryCode.toMetaState() ?: return
+        val metaPressState = metaPressStates[primaryCode]
+        if (metaPressState == MetaPressState.UNSET_ON_RELEASE) {
+            metaPressStates[primaryCode] = MetaPressState.UNSET
+            metaState = metaState and metaCode.inv()
+            keyboardSwitcher.mainKeyboardView?.updateLockState(primaryCode, false)
+        } else if (metaPressState == MetaPressState.PRESSED) {
+            metaPressStates[primaryCode] = MetaPressState.RELEASED_BUT_ACTIVE
+            keyboardSwitcher.mainKeyboardView?.updateLockState(primaryCode, true)
+        }
+    }
+
+    private fun metaAfterCodeInput(primaryCode: Int) {
+        val metaCode = primaryCode.toMetaState()
+        if (metaCode != null) {
+            // meta key might be a popup key, we just toggle between set and unset
+            val metaPressState = metaPressStates[primaryCode] ?: MetaPressState.UNSET
+            if (metaPressState == MetaPressState.UNSET) {
+                metaPressStates[primaryCode] = MetaPressState.SET
+                metaState = metaState or metaCode
+                keyboardSwitcher.mainKeyboardView?.updateLockState(primaryCode, true)
+            } else if (metaPressState == MetaPressState.SET) {
+                metaPressStates[primaryCode] = MetaPressState.UNSET
+                metaState = metaState and metaCode.inv()
+                keyboardSwitcher.mainKeyboardView?.updateLockState(primaryCode, false)
+            }
+        } else if (metaState != 0) {
+            // non-meta key -> unset all set / released_but_active, and mark pressed as UNSET_ON_RELEASE
+            metaPressStates.forEach { key, value ->
+                if (value == MetaPressState.RELEASED_BUT_ACTIVE || value == MetaPressState.SET) {
+                    metaPressStates[key] = MetaPressState.UNSET
+                    keyboardSwitcher.mainKeyboardView?.updateLockState(key, false)
+                    val metaCode = key.toMetaState() ?: return@forEach
+                    metaState = metaState and metaCode.inv()
+                } else if (value == MetaPressState.PRESSED) {
+                    metaPressStates[key] = MetaPressState.UNSET_ON_RELEASE
+                }
+            }
+        }
+    }
+
+    companion object {
+        private enum class MetaPressState {
+            UNSET, // default state, not active
+            SET, // enabled without onPressKey (e.g. in popup)
+            PRESSED, // key is pressed
+            UNSET_ON_RELEASE, // key is pressed, but state will be unset on release
+            RELEASED_BUT_ACTIVE, // key was released without UNSET_ON_RELEASE state, meta state is still set
+            LOCKED, // key is locked and will be released only by pressing the same key again
+        }
+
+        private fun Int.toMetaState() = when (this) {
+            KeyCode.CTRL, KeyCode.CTRL_LOCK -> KeyEvent.META_CTRL_ON
+            KeyCode.CTRL_LEFT               -> KeyEvent.META_CTRL_LEFT_ON
+            KeyCode.CTRL_RIGHT              -> KeyEvent.META_CTRL_RIGHT_ON
+            KeyCode.ALT, KeyCode.ALT_LOCK   -> KeyEvent.META_ALT_ON
+            KeyCode.ALT_LEFT                -> KeyEvent.META_ALT_LEFT_ON
+            KeyCode.ALT_RIGHT               -> KeyEvent.META_ALT_RIGHT_ON
+            KeyCode.FN, KeyCode.FN_LOCK     -> KeyEvent.META_FUNCTION_ON
+            KeyCode.META, KeyCode.META_LOCK -> KeyEvent.META_META_ON
+            KeyCode.META_LEFT               -> KeyEvent.META_META_LEFT_ON
+            KeyCode.META_RIGHT              -> KeyEvent.META_META_RIGHT_ON
+            else -> null
+        }
+
+        private fun Int.isMetaLock() = this == KeyCode.CTRL_LOCK || this == KeyCode.ALT_LOCK || this == KeyCode.FN_LOCK || this == KeyCode.META_LOCK
+    }
+}

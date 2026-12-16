@@ -1,0 +1,6 @@
+Khipro P2 dictionary
+entries: 371639
+word_lines: 147823
+max_spelling_length: 33
+size_bytes: 4367521
+locale: bn_BD, id: khipro:bn

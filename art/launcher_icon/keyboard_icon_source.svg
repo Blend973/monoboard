@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <!--
+    Android Adaptive Icon Strict Circular Safe-Zone Specification:
+    - Canvas Size: 108x108dp
+    - Guaranteed Unclipped Safe Circle: Center (54, 54), Diameter 66dp (Radius 33dp)
+    - Max Corner Distance Calculation:
+      Keyboard chassis bounds x:[27..81] (half-width 27), y:[37..71] (half-height 17).
+      Corner distance from center = sqrt(27^2 + 17^2) = sqrt(729 + 289) = 31.9dp < 33dp!
+      Every corner, stroke, and ring is mathematically guaranteed never to clip on ANY launcher shape.
+    - Pure VectorDrawable-compatible <path> elements only.
+  -->
+
+  <!-- Background Layer: True Pitch Black (#000000) for OLED Power Efficiency -->
+  <path fill="#000000" d="M0,0h108v108h-108z" />
+
+
+  <!-- Main Keyboard Chassis Outline (x: 27..81, y: 37..71 -> max corner radius 31.9dp < 33dp safe circle) -->
+  <path
+    fill="#09090B"
+    stroke="#FFFFFF"
+    stroke-width="2.2"
+    stroke-linejoin="round"
+    d="M31.5,37 H76.5 A4.5,4.5 0 0,1 81,41.5 V66.5 A4.5,4.5 0 0,1 76.5,71 H31.5 A4.5,4.5 0 0,1 27,66.5 V41.5 A4.5,4.5 0 0,1 31.5,37 Z" />
+
+  <!-- Top Row Keys (6 crisp monochrome keys) -->
+  <!-- Key 1 -->
+  <path fill="#FFFFFF" d="M32,42 H37 A1.2,1.2 0 0,1 38.2,43.2 V46.8 A1.2,1.2 0 0,1 37,48 H32 A1.2,1.2 0 0,1 30.8,46.8 V43.2 A1.2,1.2 0 0,1 32,42 Z" />
+  <!-- Key 2 -->
+  <path fill="#FFFFFF" d="M40.5,42 H45.5 A1.2,1.2 0 0,1 46.7,43.2 V46.8 A1.2,1.2 0 0,1 45.5,48 H40.5 A1.2,1.2 0 0,1 39.3,46.8 V43.2 A1.2,1.2 0 0,1 40.5,42 Z" />
+  <!-- Key 3 -->
+  <path fill="#FFFFFF" d="M49,42 H54 A1.2,1.2 0 0,1 55.2,43.2 V46.8 A1.2,1.2 0 0,1 54,48 H49 A1.2,1.2 0 0,1 47.8,46.8 V43.2 A1.2,1.2 0 0,1 49,42 Z" />
+  <!-- Key 4 -->
+  <path fill="#FFFFFF" d="M57.5,42 H62.5 A1.2,1.2 0 0,1 63.7,43.2 V46.8 A1.2,1.2 0 0,1 62.5,48 H57.5 A1.2,1.2 0 0,1 56.3,46.8 V43.2 A1.2,1.2 0 0,1 57.5,42 Z" />
+  <!-- Key 5 -->
+  <path fill="#FFFFFF" d="M66,42 H71 A1.2,1.2 0 0,1 72.2,43.2 V46.8 A1.2,1.2 0 0,1 71,48 H66 A1.2,1.2 0 0,1 64.8,46.8 V43.2 A1.2,1.2 0 0,1 66,42 Z" />
+  <!-- Key 6 (Backspace / Action Accent - Outlined) -->
+  <path
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="1.4"
+    d="M74.5,42.4 H76.4 A1,1 0 0,1 77.4,43.4 V46.6 A1,1 0 0,1 76.4,47.6 H74.5 A1,1 0 0,1 73.5,46.6 V43.4 A1,1 0 0,1 74.5,42.4 Z" />
+
+  <!-- Middle Row Keys (5 staggered tactile keys) -->
+  <!-- Key 1 -->
+  <path fill="#E4E4E7" d="M34,51 H39 A1.2,1.2 0 0,1 40.2,52.2 V55.8 A1.2,1.2 0 0,1 39,57 H34 A1.2,1.2 0 0,1 32.8,55.8 V52.2 A1.2,1.2 0 0,1 34,51 Z" />
+  <!-- Key 2 -->
+  <path fill="#E4E4E7" d="M42.5,51 H47.5 A1.2,1.2 0 0,1 48.7,52.2 V55.8 A1.2,1.2 0 0,1 47.5,57 H42.5 A1.2,1.2 0 0,1 41.3,55.8 V52.2 A1.2,1.2 0 0,1 42.5,51 Z" />
+  <!-- Key 3 -->
+  <path fill="#E4E4E7" d="M51,51 H56 A1.2,1.2 0 0,1 57.2,52.2 V55.8 A1.2,1.2 0 0,1 56,57 H51 A1.2,1.2 0 0,1 49.8,55.8 V52.2 A1.2,1.2 0 0,1 51,51 Z" />
+  <!-- Key 4 -->
+  <path fill="#E4E4E7" d="M59.5,51 H64.5 A1.2,1.2 0 0,1 65.7,52.2 V55.8 A1.2,1.2 0 0,1 64.5,57 H59.5 A1.2,1.2 0 0,1 58.3,55.8 V52.2 A1.2,1.2 0 0,1 59.5,51 Z" />
+  <!-- Key 5 (Enter Key - Solid High Contrast) -->
+  <path fill="#FFFFFF" d="M68,51 H74.2 A1.2,1.2 0 0,1 75.4,52.2 V55.8 A1.2,1.2 0 0,1 74.2,57 H68 A1.2,1.2 0 0,1 66.8,55.8 V52.2 A1.2,1.2 0 0,1 68,51 Z" />
+
+  <!-- Bottom Row: Modifier Keys + Wide Spacebar -->
+  <!-- Left Modifier (Shift / Symbols) -->
+  <path
+    fill="none"
+    stroke="#A1A1AA"
+    stroke-width="1.4"
+    d="M32,60.2 H37.8 A1.2,1.2 0 0,1 39,61.4 V64.6 A1.2,1.2 0 0,1 37.8,65.8 H32 A1.2,1.2 0 0,1 30.8,64.6 V61.4 A1.2,1.2 0 0,1 32,60.2 Z" />
+
+  <!-- Spacebar (Bold Pure White Centerpiece) -->
+  <path
+    fill="#FFFFFF"
+    d="M42.5,60 H65.5 A1.6,1.6 0 0,1 67.1,61.6 V64.4 A1.6,1.6 0 0,1 65.5,66 H42.5 A1.6,1.6 0 0,1 40.9,64.4 V61.6 A1.6,1.6 0 0,1 42.5,60 Z" />
+
+  <!-- Right Modifier (Return / Action) -->
+  <path
+    fill="none"
+    stroke="#A1A1AA"
+    stroke-width="1.4"
+    d="M70.2,60.2 H76 A1.2,1.2 0 0,1 77.2,61.4 V64.6 A1.2,1.2 0 0,1 76,65.8 H70.2 A1.2,1.2 0 0,1 69,64.6 V61.4 A1.2,1.2 0 0,1 70.2,60.2 Z" />
+</svg>

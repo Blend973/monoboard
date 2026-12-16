@@ -1,0 +1,301 @@
+Khipro P0 baseline inventory
+dictionary: /home/user/tests/HeliBoard-4.2/app/src/main/assets/dicts/main_bn.dict (format v202)
+attributes: {date=1783357911, dictionary=main:bn, description=Bangla dictionary by Md. Rifat Hasan Jihan, locale=bn, version=23}
+vocab_size: 147983
+freq_min/max/mean: 0 / 254 / 54.00
+distinct_freq_values: 243
+freq>=1  : 147958 (99.98%)
+freq>=2  :  71953 (48.62%)
+freq>=16 :  66024 (44.62%)
+freq>=32 :  57037 (38.54%)
+freq>=64 :  43295 (29.26%)
+freq>=96 :  34639 (23.41%)
+freq>=128:  28585 (19.32%)
+freq>=160:  22642 (15.30%)
+freq>=192:  16492 (11.14%)
+freq>=224:  10249 ( 6.93%)
+freq>=240:   2604 ( 1.76%)
+freq>=250:    755 ( 0.51%)
+freq>=254:     44 ( 0.03%)
+alphabet (74 distinct codepoints):
+  U+09BE া : 126437
+  U+09BF ি : 87668
+  U+09C7 ে : 71495
+  U+09CD ্ : 70635
+  U+09B0 র : 55124
+  U+09B2 ল : 54772
+  U+09A8 ন : 45302
+  U+09A4 ত : 40524
+  U+0995 ক : 38781
+  U+099B ছ : 37933
+  U+09AE ম : 36951
+  U+09AC ব : 36925
+  U+09C1 ু : 31288
+  U+09B8 স : 30315
+  U+09AA প : 24151
+  U+09DF য় : 23882
+  U+0987 ই : 22370
+  U+099A চ : 20814
+  U+099F ট : 18296
+  U+09CB ো : 17698
+  U+09A6 দ : 16159
+  U+0997 গ : 15278
+  U+099C জ : 13971
+  U+0981 ঁ : 11897
+  U+200C ‌ : 11591
+  U+09B6 শ : 11115
+  U+09DC ড় : 10814
+  U+09B9 হ : 10087
+  U+09C0 ী : 9942
+  U+09AF য : 9506
+  U+09AD ভ : 8615
+  U+0996 খ : 7251
+  U+09A7 ধ : 7060
+  U+09B7 ষ : 6920
+  U+09AB ফ : 5779
+  U+0993 ও : 5215
+  U+0986 আ : 5174
+  U+09A1 ড : 5173
+  U+09A3 ণ : 4590
+  U+0989 উ : 4315
+  U+0985 অ : 4168
+  U+09A5 থ : 3995
+  U+0999 ঙ : 3621
+  U+0998 ঘ : 3374
+  U+09A0 ঠ : 3222
+  U+0982 ং : 2918
+  U+099D ঝ : 2510
+  U+09C2 ূ : 2340
+  U+098F এ : 2128
+  U+09C3 ৃ : 1883
+  U+09CE ৎ : 1654
+  U+099E ঞ : 1195
+  U+09CC ৌ : 1102
+  U+09A2 ঢ : 1080
+  U+09C8 ৈ : 686
+  U+0983 ঃ : 243
+  U+09DD ঢ় : 95
+  U+0990 ঐ : 72
+  U+098B ঋ : 71
+  U+098A ঊ : 56
+  U+0994 ঔ : 41
+  U+0988 ঈ : 38
+  U+200D ‍ : 27
+  U+2013 – : 7
+  U+002E . : 3
+  U+2192 → : 1
+  U+2014 — : 1
+  U+00A0   : 1
+  U+0020   : 1
+  U+0028 ( : 1
+  U+0029 ) : 1
+  U+002D - : 1
+  U+00B2 ² : 1
+  U+FFFD � : 1
+normalization_audit: precomposed_counts={2524=10814, 2525=95, 2527=23882} decomposed_word_count=0
+  canonical form: precomposed legacy codepoints U+09DC/U+09DD/U+09DF (what bn-khipro.mim emits and main_bn.dict uses)
+non_bengali_or_punctuation_words: 17 (0.01%)
+
+Khipro P1 generation / coverage
+spec_sha256: ecd3ec7541c6f13e14b7a06166fe2551058dd247709fa776ea6a66428f36402d
+dict_sha256: dd555eee57aceec08200cc293ffafd29a13bb531156e3a36e5a16ff6895d13a6
+words_total: 147983
+words_with_spelling: 147823 (99.892%)
+words_without_spelling: 160 (0.108%)
+total_spellings: 371639, avg_per_word: 2.51
+max_spellings_per_word: 4, max_spelling_keys: 33
+canonical_key_length: min=1 max=32 avg=8.52
+roundtrip_verification: every emitted spelling was verified with KhiproEngine.convert(spelling) == word
+top-100: covered=100/100 (100.000%), missing=0 (0.000%)
+top-1000: covered=999/1000 (99.900%), missing=1 (0.100%)
+top-5000: covered=4980/5000 (99.600%), missing=20 (0.400%)
+top-10000: covered=9979/10000 (99.790%), missing=21 (0.210%)
+top-20000: covered=19964/20000 (99.820%), missing=36 (0.180%)
+top-50000: covered=49889/50000 (99.778%), missing=111 (0.222%)
+ungesturable_overall: 160/147983 (0.108%)
+ungesturable_top-1000: 1/1000 (0.100%)
+ungesturable_top-5000: 20/5000 (0.400%)
+ungesturable_top-20000: 36/20000 (0.180%)
+coverage_by_frequency_band:
+  freq 224-255: covered=10227/10249 (99.785%)
+  freq 192-223: covered=6240/6243 (99.952%)
+  freq 160-191: covered=6136/6150 (99.772%)
+  freq 128-159: covered=5930/5943 (99.781%)
+  freq 96-127: covered=6026/6054 (99.537%)
+  freq 64-95: covered=8638/8656 (99.792%)
+  freq 32-63: covered=13717/13742 (99.818%)
+  freq 16-31: covered=8971/8987 (99.822%)
+  freq 2-15: covered=5926/5929 (99.949%)
+  freq 1: covered=75988/76005 (99.978%)
+  freq 0: covered=24/25 (96.000%)
+failure_reasons: {unsupported_zwj_zwnj=62, non_bengali_or_punctuation=17, needs_separator_or_unsupported_vowel_sequence=81}
+failures (first 200 by dict order):
+  3738 f=233 (সা.) [non_bengali_or_punctuation]
+  147959 f=0 অজিত  [non_bengali_or_punctuation]
+  38244 f=80 অর্থাত্‍ [unsupported_zwj_zwnj]
+  18635 f=180 আইইইই [needs_separator_or_unsupported_vowel_sequence]
+  54449 f=36 আইইউটি [needs_separator_or_unsupported_vowel_sequence]
+  38275 f=80 আইইউবি [needs_separator_or_unsupported_vowel_sequence]
+  10260 f=223 আইইউসিএন [needs_separator_or_unsupported_vowel_sequence]
+  17858 f=184 আইওএস [needs_separator_or_unsupported_vowel_sequence]
+  38293 f=80 আততায়ী‌ [unsupported_zwj_zwnj]
+  74458 f=1 আধোআধো [needs_separator_or_unsupported_vowel_sequence]
+  74459 f=1 আধোআধোপনা [needs_separator_or_unsupported_vowel_sequence]
+  54605 f=36 আলেক্সেই‌ [unsupported_zwj_zwnj]
+  59509 f=26 আলোআঁধারি [needs_separator_or_unsupported_vowel_sequence]
+  74826 f=1 আশোআর [needs_separator_or_unsupported_vowel_sequence]
+  46769 f=54 ইআইইউ [needs_separator_or_unsupported_vowel_sequence]
+  25880 f=142 ইইউ [needs_separator_or_unsupported_vowel_sequence]
+  54198 f=37 ইইএসটি [needs_separator_or_unsupported_vowel_sequence]
+  66114 f=15 ইইটি [needs_separator_or_unsupported_vowel_sequence]
+  41856 f=68 ইইপিআরওএম [needs_separator_or_unsupported_vowel_sequence]
+  66162 f=15 ইন্স‌ব্রুক [unsupported_zwj_zwnj]
+  32208 f=108 উইই [needs_separator_or_unsupported_vowel_sequence]
+  18654 f=180 উইকিপিডিয়া→ [non_bengali_or_punctuation]
+  41366 f=69 উত্‍সব [unsupported_zwj_zwnj]
+  54333 f=37 উৎ‍স [unsupported_zwj_zwnj]
+  76676 f=1 উড়ুউড়ু [needs_separator_or_unsupported_vowel_sequence]
+  38016 f=81 এওএল [needs_separator_or_unsupported_vowel_sequence]
+  28558 f=128 ওআইসি [needs_separator_or_unsupported_vowel_sequence]
+  77034 f=1 ওআটার [needs_separator_or_unsupported_vowel_sequence]
+  77035 f=1 ওআটারপোলো [needs_separator_or_unsupported_vowel_sequence]
+  1492 f=245 ওই [needs_separator_or_unsupported_vowel_sequence]
+  4833 f=231 ওইকাজ [needs_separator_or_unsupported_vowel_sequence]
+  42280 f=66 ওইখানে [needs_separator_or_unsupported_vowel_sequence]
+  4834 f=231 ওইগুলো [needs_separator_or_unsupported_vowel_sequence]
+  4835 f=231 ওইজন্য [needs_separator_or_unsupported_vowel_sequence]
+  4836 f=231 ওইজন্যই [needs_separator_or_unsupported_vowel_sequence]
+  4837 f=231 ওইজন্যে [needs_separator_or_unsupported_vowel_sequence]
+  4838 f=231 ওইটা [needs_separator_or_unsupported_vowel_sequence]
+  4839 f=231 ওইটাই [needs_separator_or_unsupported_vowel_sequence]
+  4840 f=231 ওইটাও [needs_separator_or_unsupported_vowel_sequence]
+  4841 f=231 ওইটার [needs_separator_or_unsupported_vowel_sequence]
+  4842 f=231 ওইটায় [needs_separator_or_unsupported_vowel_sequence]
+  46893 f=54 ওইটুকু [needs_separator_or_unsupported_vowel_sequence]
+  77036 f=1 ওইটুকুন [needs_separator_or_unsupported_vowel_sequence]
+  4843 f=231 ওইতো [needs_separator_or_unsupported_vowel_sequence]
+  59596 f=26 ওইদিক [needs_separator_or_unsupported_vowel_sequence]
+  77037 f=1 ওইদিককার [needs_separator_or_unsupported_vowel_sequence]
+  52518 f=40 ওইদিকে [needs_separator_or_unsupported_vowel_sequence]
+  32377 f=106 ওইদিন [needs_separator_or_unsupported_vowel_sequence]
+  4844 f=231 ওইদিনই [needs_separator_or_unsupported_vowel_sequence]
+  4845 f=231 ওইদিনেই [needs_separator_or_unsupported_vowel_sequence]
+  77038 f=1 ওইপাশ [needs_separator_or_unsupported_vowel_sequence]
+  77039 f=1 ওইপ্রকার [needs_separator_or_unsupported_vowel_sequence]
+  77040 f=1 ওইপ্রকারে [needs_separator_or_unsupported_vowel_sequence]
+  59597 f=26 ওইবার [needs_separator_or_unsupported_vowel_sequence]
+  43687 f=62 ওইভাবে [needs_separator_or_unsupported_vowel_sequence]
+  4846 f=231 ওইযে [needs_separator_or_unsupported_vowel_sequence]
+  48970 f=48 ওইরকম [needs_separator_or_unsupported_vowel_sequence]
+  77041 f=1 ওইরকমভাবে [needs_separator_or_unsupported_vowel_sequence]
+  77042 f=1 ওইরকমে [needs_separator_or_unsupported_vowel_sequence]
+  30848 f=114 ওইসব [needs_separator_or_unsupported_vowel_sequence]
+  46409 f=55 ওউকাশ [needs_separator_or_unsupported_vowel_sequence]
+  53497 f=38 ওএফডিএম [needs_separator_or_unsupported_vowel_sequence]
+  3584 f=234 ওএফসি [needs_separator_or_unsupported_vowel_sequence]
+  10095 f=224 ওএস [needs_separator_or_unsupported_vowel_sequence]
+  46410 f=55 ওএসআই [needs_separator_or_unsupported_vowel_sequence]
+  38068 f=81 ওক‌লাহোমা [unsupported_zwj_zwnj]
+  65664 f=17 ওয়াইই [needs_separator_or_unsupported_vowel_sequence]
+  46444 f=55 ওয়েব‌সাইট [unsupported_zwj_zwnj]
+  31932 f=109 ও‍মের [unsupported_zwj_zwnj]
+  33551 f=101 কিমি² [non_bengali_or_punctuation]
+  82123 f=1 কোআর্টার [needs_separator_or_unsupported_vowel_sequence]
+  21319 f=166 কোথাওই [needs_separator_or_unsupported_vowel_sequence]
+  33205 f=102 খলিফাএ [needs_separator_or_unsupported_vowel_sequence]
+  45979 f=56 খলীফাএ [needs_separator_or_unsupported_vowel_sequence]
+  33227 f=102 গট‌ফ্রিড [unsupported_zwj_zwnj]
+  65418 f=19 গ্রেইডার‌ [unsupported_zwj_zwnj]
+  40894 f=71 জন‌সন [unsupported_zwj_zwnj]
+  40426 f=72 জিওএস [needs_separator_or_unsupported_vowel_sequence]
+  52366 f=41 জেইওএস [needs_separator_or_unsupported_vowel_sequence]
+  10920 f=220 টিন‌টিন [unsupported_zwj_zwnj]
+  62202 f=21 ডিওআই [needs_separator_or_unsupported_vowel_sequence]
+  51801 f=42 ডেমোক্র‌্যাটিক [unsupported_zwj_zwnj]
+  28386 f=129 তত্‍কালীন [unsupported_zwj_zwnj]
+  51882 f=42 তিবি‌লিসি [unsupported_zwj_zwnj]
+  29225 f=124 দুইই [needs_separator_or_unsupported_vowel_sequence]
+  39272 f=76 দোআঁশ [needs_separator_or_unsupported_vowel_sequence]
+  68877 f=13 দোআঁশলা [needs_separator_or_unsupported_vowel_sequence]
+  112251 f=1 দোআনি [needs_separator_or_unsupported_vowel_sequence]
+  40189 f=73 দোআশ [needs_separator_or_unsupported_vowel_sequence]
+  44967 f=59 নতুন পাতা [non_bengali_or_punctuation]
+  30322 f=118 পি–এন [non_bengali_or_punctuation]
+  17887 f=184 পুুনর্নির্বাচনের [needs_separator_or_unsupported_vowel_sequence]
+  17604 f=186 ফ্রিড‌রিশ [unsupported_zwj_zwnj]
+  60611 f=26 বন‌ [unsupported_zwj_zwnj]
+  60644 f=26 বল্‌চ্‌‌ [unsupported_zwj_zwnj]
+  39698 f=75 বা� [non_bengali_or_punctuation]
+  50340 f=46 বিডিওএসএন [needs_separator_or_unsupported_vowel_sequence]
+  31372 f=112 বুশর‌্যাঞ্জার্স [unsupported_zwj_zwnj]
+  31404 f=112 ব্যুরোক্র‌্যাট [unsupported_zwj_zwnj]
+  39360 f=76 ভিওআইপি [needs_separator_or_unsupported_vowel_sequence]
+  26317 f=140 ভিওএ [needs_separator_or_unsupported_vowel_sequence]
+  30165 f=119 মনোনয়ন— [non_bengali_or_punctuation]
+  58807 f=29 মাইক্রোএসডি [needs_separator_or_unsupported_vowel_sequence]
+  58846 f=29 মানোএল [needs_separator_or_unsupported_vowel_sequence]
+  28782 f=126 মিক‌লোঁ [unsupported_zwj_zwnj]
+  31148 f=113 মেসোআমেরিকা [needs_separator_or_unsupported_vowel_sequence]
+  43624 f=63 মেসোআমেরিকান [needs_separator_or_unsupported_vowel_sequence]
+  181 f=253 মো. [non_bengali_or_punctuation]
+  59166 f=28 ময়মনসিংহ– [non_bengali_or_punctuation]
+  4068 f=232 রহ. [non_bengali_or_punctuation]
+  48832 f=49 রেমা–কালেঙ্গা [non_bengali_or_punctuation]
+  32461 f=106 র‌ন্টগেন [unsupported_zwj_zwnj]
+  28861 f=126 র‌্যাংক [unsupported_zwj_zwnj]
+  57072 f=31 র‌্যাংকসটেল [unsupported_zwj_zwnj]
+  3513 f=235 র‌্যাংকিং [unsupported_zwj_zwnj]
+  43205 f=64 র‌্যাংকিংয়ে [unsupported_zwj_zwnj]
+  29910 f=120 র‌্যাকেট [unsupported_zwj_zwnj]
+  9441 f=228 র‌্যাঙ্ক [unsupported_zwj_zwnj]
+  24527 f=149 র‌্যাঙ্কিন [unsupported_zwj_zwnj]
+  27033 f=136 র‌্যাচেল [unsupported_zwj_zwnj]
+  27034 f=136 র‌্যাঞ্জার্স [unsupported_zwj_zwnj]
+  17041 f=189 র‌্যাটল [unsupported_zwj_zwnj]
+  27035 f=136 র‌্যাটাটুই [unsupported_zwj_zwnj]
+  17418 f=187 র‌্যাডক্লিফ [unsupported_zwj_zwnj]
+  31218 f=113 র‌্যানমোর [unsupported_zwj_zwnj]
+  57073 f=31 র‌্যান্ড [unsupported_zwj_zwnj]
+  32462 f=106 র‌্যান্ডম [unsupported_zwj_zwnj]
+  57074 f=31 র‌্যান্ডল [unsupported_zwj_zwnj]
+  31219 f=113 র‌্যান্ডাল [unsupported_zwj_zwnj]
+  28862 f=126 র‌্যান্ডেল [unsupported_zwj_zwnj]
+  24041 f=152 র‌্যাপ [unsupported_zwj_zwnj]
+  21834 f=164 র‌্যাপিড [unsupported_zwj_zwnj]
+  17419 f=187 র‌্যাব [unsupported_zwj_zwnj]
+  33990 f=98 র‌্যাবের [unsupported_zwj_zwnj]
+  17042 f=189 র‌্যাভেনক্ল [unsupported_zwj_zwnj]
+  57075 f=31 র‌্যাভেনক্লর [unsupported_zwj_zwnj]
+  31220 f=113 র‌্যামজে [unsupported_zwj_zwnj]
+  39138 f=77 র‌্যামজেট [unsupported_zwj_zwnj]
+  31221 f=113 র‌্যামন [unsupported_zwj_zwnj]
+  32463 f=106 র‌্যামের [unsupported_zwj_zwnj]
+  19515 f=176 র‌্যাম্বোকে [unsupported_zwj_zwnj]
+  22149 f=162 র‌্যাম্বোর [unsupported_zwj_zwnj]
+  57076 f=31 র‌্যালফ [unsupported_zwj_zwnj]
+  24042 f=152 র‌্যালি [unsupported_zwj_zwnj]
+  31222 f=113 র‌্যাস্টার [unsupported_zwj_zwnj]
+  48852 f=49 র‌য়্যালস [unsupported_zwj_zwnj]
+  27989 f=131 লাইব‌নিৎস [unsupported_zwj_zwnj]
+  31237 f=113 লিখছেন– [non_bengali_or_punctuation]
+  36280 f=88 লুড‌উইগ [unsupported_zwj_zwnj]
+  32507 f=106 শাহ‌ [unsupported_zwj_zwnj]
+  42792 f=65 শ্মি‌ট‌ [unsupported_zwj_zwnj]
+  54127 f=38 ষোলোআনা [needs_separator_or_unsupported_vowel_sequence]
+  48088 f=51 সিটি–উইন্ডসর [non_bengali_or_punctuation]
+  15706 f=196 সুউচ্চ [needs_separator_or_unsupported_vowel_sequence]
+  145397 f=1 সোএটার [needs_separator_or_unsupported_vowel_sequence]
+  145398 f=1 সোডাওআটার [needs_separator_or_unsupported_vowel_sequence]
+  19953 f=174 হিন্দু-মুসলমান [non_bengali_or_punctuation]
+  55632 f=34 হয়‍ [unsupported_zwj_zwnj]
+  24447 f=150 –এর [non_bengali_or_punctuation]
+  28213 f=130 –বর্তমান [non_bengali_or_punctuation]
+spot_checks:
+  বাংলাদেশ -> baxladesh : OK
+  এখন -> ekhn : OK
+  এখন -> ekhon : OK
+  ঢাকা -> dffaka : OK
+  engine.convert(rqqk)==র্ক : OK
+  engine.convert(ca/d)==চাঁদ : OK
+  engine.convert(y)==য় : OK
+  engine.convert(dffaka)==ঢাকা : OK
