@@ -14,3 +14,4 @@ tools/*.txt
 *.patch
 *.diff
 *.sh
+*.jks
