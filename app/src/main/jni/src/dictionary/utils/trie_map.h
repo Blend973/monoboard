@@ -124,11 +124,8 @@ class TrieMap {
             return *this;
         }
 
-        TrieMapIterator(const TrieMapIterator&) = default;
-
      private:
         DISALLOW_DEFAULT_CONSTRUCTOR(TrieMapIterator);
-        DISALLOW_ASSIGNMENT_OPERATOR(TrieMapIterator);
 
         const TrieMap *const mTrieMap;
         std::vector<TrieMap::TableIterationState> mStateStack;
@@ -155,11 +152,8 @@ class TrieMap {
             return TrieMapIterator(nullptr, INVALID_INDEX);
         }
 
-        TrieMapRange(const TrieMapRange&) = default;
-
      private:
         DISALLOW_DEFAULT_CONSTRUCTOR(TrieMapRange);
-        DISALLOW_ASSIGNMENT_OPERATOR(TrieMapRange);
 
         const TrieMap *const mTrieMap;
         const int mBaseBitmapEntryIndex;

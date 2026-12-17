@@ -34,12 +34,6 @@ class SuggestedWord {
             }
             return left.getCodePointCount() < right.getCodePointCount();
         }
-
-        Comparator() = default;
-        Comparator(const Comparator&) = default;
-
-     private:
-        DISALLOW_ASSIGNMENT_OPERATOR(Comparator);
     };
 
     SuggestedWord(const int *const codePoints, const int codePointCount,

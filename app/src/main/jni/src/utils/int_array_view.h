@@ -156,10 +156,7 @@ class IntArrayView {
         return result;
     }
 
-    IntArrayView(const IntArrayView&) = default;
-
  private:
-    DISALLOW_ASSIGNMENT_OPERATOR(IntArrayView);
 
     const int *const mPtr;
     const size_t mSize;
