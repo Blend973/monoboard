@@ -25,7 +25,7 @@ import com.monoboard.app.latin.DictionaryFacilitatorLruCache;
 import com.monoboard.app.latin.InputAttributes;
 import com.monoboard.app.latin.NgramContext;
 import com.monoboard.app.R;
-import com.monoboard.app.RichInputMethodSubtype;
+import com.monoboard.app.latin.RichInputMethodSubtype;
 import com.monoboard.app.latin.SuggestedWords;
 import com.monoboard.app.latin.common.ComposedData;
 import com.monoboard.app.latin.settings.Defaults;

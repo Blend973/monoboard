@@ -12,7 +12,7 @@ import androidx.core.app.LocaleManagerCompat
 import androidx.core.content.edit
 import com.monoboard.app.compat.locale
 import com.monoboard.app.keyboard.KeyboardSwitcher
-import com.monoboard.app.RichInputMethodManager
+import com.monoboard.app.latin.RichInputMethodManager
 import com.monoboard.app.latin.common.Constants.Separators
 import com.monoboard.app.latin.common.LocaleUtils
 import com.monoboard.app.latin.define.DebugFlags

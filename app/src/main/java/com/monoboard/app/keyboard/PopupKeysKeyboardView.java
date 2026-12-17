@@ -24,7 +24,7 @@ import com.monoboard.app.accessibility.PopupKeysKeyboardAccessibilityDelegate;
 import com.monoboard.app.keyboard.internal.KeyDrawParams;
 import com.monoboard.app.keyboard.internal.keyboard_parser.floris.KeyCode;
 import com.monoboard.app.R;
-import com.monoboard.app.RichInputMethodManager;
+import com.monoboard.app.latin.RichInputMethodManager;
 import com.monoboard.app.latin.common.Constants;
 import com.monoboard.app.latin.common.CoordinateUtils;
 import kotlin.Unit;

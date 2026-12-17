@@ -4,6 +4,8 @@ package com.monoboard.app.latin
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.core.content.edit
+import com.monoboard.app.BuildConfig
+import com.monoboard.app.R
 import com.monoboard.app.compat.isDeviceLocked
 import com.monoboard.app.compat.isUserLocked
 import com.monoboard.app.keyboard.ColorSetting

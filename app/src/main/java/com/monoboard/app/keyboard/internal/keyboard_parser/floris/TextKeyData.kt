@@ -20,7 +20,7 @@ import com.monoboard.app.keyboard.internal.KeyboardParams
 import com.monoboard.app.keyboard.internal.keyboard_parser.floris.KeyCode.checkAndConvertCode
 import com.monoboard.app.keyboard.internal.keyboard_parser.floris.KeyLabel.convertFlorisLabel
 import com.monoboard.app.keyboard.internal.keyboard_parser.floris.KeyLabel.rtlLabel
-import com.monoboard.app.RichInputMethodManager
+import com.monoboard.app.latin.RichInputMethodManager
 import com.monoboard.app.latin.common.Constants
 import com.monoboard.app.latin.common.LocaleUtils.constructLocale
 import com.monoboard.app.latin.common.StringUtils

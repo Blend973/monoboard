@@ -33,6 +33,8 @@ import android.view.inputmethod.InlineSuggestionsRequest;
 import android.view.inputmethod.InlineSuggestionsResponse;
 import android.view.inputmethod.InputMethodSubtype;
 
+import com.monoboard.app.BuildConfig;
+import com.monoboard.app.R;
 import com.monoboard.app.accessibility.AccessibilityUtils;
 import com.monoboard.app.compat.ConfigurationCompatKt;
 import com.monoboard.app.compat.EditorInfoCompatUtils;

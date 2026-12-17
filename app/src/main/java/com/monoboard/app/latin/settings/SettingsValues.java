@@ -27,7 +27,7 @@ import com.monoboard.app.keyboard.internal.keyboard_parser.LocaleKeyboardInfos;
 import com.monoboard.app.latin.InputAttributes;
 import com.monoboard.app.latin.PunctuationSuggestions;
 import com.monoboard.app.R;
-import com.monoboard.app.RichInputMethodManager;
+import com.monoboard.app.latin.RichInputMethodManager;
 import com.monoboard.app.latin.common.Colors;
 import com.monoboard.app.latin.permissions.PermissionsUtil;
 import com.monoboard.app.latin.utils.FoldableUtils;

@@ -330,16 +330,16 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             return DefaultColors(
                 themeStyle,
                 hasBorders,
-                determineUserColor(colorSettings, context, COLOR_ACCENT, isNight),
-                determineUserColor(colorSettings, context, COLOR_BACKGROUND, isNight),
-                determineUserColor(colorSettings, context, COLOR_KEYS, isNight),
-                determineUserColor(colorSettings, context, COLOR_FUNCTIONAL_KEYS, isNight),
-                determineUserColor(colorSettings, context, COLOR_SPACEBAR, isNight),
-                determineUserColor(colorSettings, context, COLOR_TEXT, isNight),
-                determineUserColor(colorSettings, context, COLOR_HINT_TEXT, isNight),
-                determineUserColor(colorSettings, context, COLOR_SUGGESTION_TEXT, isNight),
-                determineUserColor(colorSettings, context, COLOR_SPACEBAR_TEXT, isNight),
-                determineUserColor(colorSettings, context, COLOR_GESTURE, isNight),
+                determineUserColor(colorSettings, context, COLOR_ACCENT),
+                determineUserColor(colorSettings, context, COLOR_BACKGROUND),
+                determineUserColor(colorSettings, context, COLOR_KEYS),
+                determineUserColor(colorSettings, context, COLOR_FUNCTIONAL_KEYS),
+                determineUserColor(colorSettings, context, COLOR_SPACEBAR),
+                determineUserColor(colorSettings, context, COLOR_TEXT),
+                determineUserColor(colorSettings, context, COLOR_HINT_TEXT),
+                determineUserColor(colorSettings, context, COLOR_SUGGESTION_TEXT),
+                determineUserColor(colorSettings, context, COLOR_SPACEBAR_TEXT),
+                determineUserColor(colorSettings, context, COLOR_GESTURE),
             )
         }
 
@@ -483,8 +483,8 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     return brightenOrDarken(determineUserColor(colors, context, COLOR_KEYS), true)
                 COLOR_SPACEBAR -> return determineUserColor(colors, context, COLOR_KEYS)
                 COLOR_SPACEBAR_TEXT -> {
-                    val spacebar = determineUserColor(colors, context, COLOR_SPACEBAR, isNight)
-                    val hintText = determineUserColor(colors, context, COLOR_HINT_TEXT, isNight)
+                    val spacebar = determineUserColor(colors, context, COLOR_SPACEBAR)
+                    val hintText = determineUserColor(colors, context, COLOR_HINT_TEXT)
                     if (isGoodContrast(hintText, spacebar)) return hintText and -0x7f000001 // add some transparency
                     val text = determineUserColor(colors, context, COLOR_TEXT)
                     if (isGoodContrast(text, spacebar)) return text and -0x7f000001

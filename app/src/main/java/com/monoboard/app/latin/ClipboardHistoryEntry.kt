@@ -10,6 +10,7 @@ import android.os.Build
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.FileProvider
+import com.monoboard.app.R
 import com.monoboard.app.latin.common.ColorType
 import com.monoboard.app.latin.settings.Settings
 import com.monoboard.app.latin.utils.Log

@@ -7,6 +7,7 @@
 package com.monoboard.app.latin;
 
 import android.content.res.Resources;
+import com.monoboard.app.R;
 import com.monoboard.app.latin.utils.Log;
 import android.util.Pair;
 import android.view.KeyEvent;

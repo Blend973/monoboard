@@ -10,7 +10,7 @@ import android.view.inputmethod.InputMethodSubtype;
 
 import androidx.annotation.NonNull;
 
-import com.monoboard.app.RichInputMethodSubtype;
+import com.monoboard.app.latin.RichInputMethodSubtype;
 import com.monoboard.app.latin.settings.Settings;
 
 import java.util.Collections;

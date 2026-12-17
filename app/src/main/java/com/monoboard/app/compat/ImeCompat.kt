@@ -7,7 +7,7 @@ import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodSubtype
-import com.monoboard.app.RichInputMethodManager
+import com.monoboard.app.latin.RichInputMethodManager
 import com.monoboard.app.latin.settings.Settings
 
 object ImeCompat {

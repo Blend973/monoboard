@@ -3,6 +3,7 @@ package com.monoboard.app.latin
 
 import android.app.Application
 import android.os.Build
+import com.monoboard.app.BuildConfig
 import com.monoboard.app.keyboard.emoji.SupportedEmojis
 import com.monoboard.app.latin.define.DebugFlags
 import com.monoboard.app.latin.settings.Defaults

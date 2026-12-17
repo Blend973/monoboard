@@ -26,7 +26,7 @@ import com.monoboard.app.latin.common.ColorType
 import com.monoboard.app.latin.common.Constants
 import com.monoboard.app.latin.common.isValidNumber
 import com.monoboard.app.latin.database.ClipboardDao
-import com.monoboard.app.latin.databinding.ClipboardSuggestionBinding
+import com.monoboard.app.databinding.ClipboardSuggestionBinding
 import com.monoboard.app.latin.settings.Defaults
 import com.monoboard.app.latin.settings.Settings
 import com.monoboard.app.latin.utils.InputTypeUtils

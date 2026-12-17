@@ -45,7 +45,7 @@ import com.monoboard.app.keyboard.internal.SlidingKeyInputDrawingPreview;
 import com.monoboard.app.keyboard.internal.TimerHandler;
 import com.monoboard.app.keyboard.internal.keyboard_parser.floris.KeyCode;
 import com.monoboard.app.R;
-import com.monoboard.app.RichInputMethodSubtype;
+import com.monoboard.app.latin.RichInputMethodSubtype;
 import com.monoboard.app.latin.SuggestedWords;
 import com.monoboard.app.latin.common.ColorType;
 import com.monoboard.app.latin.common.Colors;

@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageButton
+import com.monoboard.app.R
 import com.monoboard.app.keyboard.KeyboardActionListener
 import com.monoboard.app.keyboard.KeyboardSwitcher
 import com.monoboard.app.keyboard.internal.KeyboardIconsSet

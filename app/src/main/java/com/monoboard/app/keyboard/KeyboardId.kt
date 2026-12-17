@@ -11,7 +11,7 @@ import android.view.inputmethod.EditorInfo
 import com.monoboard.app.compat.EditorInfoCompatUtils.imeActionName
 import com.monoboard.app.latin.CapsMode
 import com.monoboard.app.R
-import com.monoboard.app.RichInputMethodSubtype
+import com.monoboard.app.latin.RichInputMethodSubtype
 import com.monoboard.app.latin.utils.InputTypeUtils
 
 /**

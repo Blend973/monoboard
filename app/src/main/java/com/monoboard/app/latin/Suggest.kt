@@ -24,7 +24,6 @@ import com.monoboard.app.latin.suggestions.SuggestionStripView
 import com.monoboard.app.latin.utils.AutoCorrectionUtils
 import com.monoboard.app.latin.utils.Log
 import com.monoboard.app.latin.utils.SuggestionResults
-import com.monoboard.app.latin.utils.WordData
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min

@@ -133,6 +133,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
                                 },
                                 content = { Text("Crash report files found") },
                             )
+                        }
                     }
                     if (dictUri != null) {
                         NewDictionaryDialog(

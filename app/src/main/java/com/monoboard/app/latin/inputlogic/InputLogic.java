@@ -41,7 +41,7 @@ import com.monoboard.app.latin.dictionary.DictionaryFactory;
 import com.monoboard.app.latin.LastComposedWord;
 import com.monoboard.app.latin.LatinIME;
 import com.monoboard.app.latin.NgramContext;
-import com.monoboard.app.RichInputConnection;
+import com.monoboard.app.latin.RichInputConnection;
 import com.monoboard.app.latin.SingleDictionaryFacilitator;
 import com.monoboard.app.latin.Suggest;
 import com.monoboard.app.latin.Suggest.OnGetSuggestedWordsCallback;

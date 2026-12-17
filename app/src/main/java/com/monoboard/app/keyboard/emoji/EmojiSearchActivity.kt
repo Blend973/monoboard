@@ -91,8 +91,8 @@ import com.monoboard.app.keyboard.internal.keyboard_parser.getEmojiNeutralVersio
 import com.monoboard.app.keyboard.internal.keyboard_parser.getEmojiPopupSpec
 import com.monoboard.app.keyboard.internal.keyboard_parser.loadEmojiDefaultVersionsAndPopupSpecs
 import com.monoboard.app.R
-import com.monoboard.app.RichInputMethodManager
-import com.monoboard.app.RichInputMethodSubtype
+import com.monoboard.app.latin.RichInputMethodManager
+import com.monoboard.app.latin.RichInputMethodSubtype
 import com.monoboard.app.latin.SingleDictionaryFacilitator
 import com.monoboard.app.latin.common.ColorType
 import com.monoboard.app.latin.common.splitOnWhitespace

@@ -4,8 +4,8 @@ import android.content.SharedPreferences
 import android.content.res.Resources
 import android.view.inputmethod.InputMethodSubtype
 import com.monoboard.app.R
-import com.monoboard.app.RichInputMethodManager
-import com.monoboard.app.RichInputMethodSubtype
+import com.monoboard.app.latin.RichInputMethodManager
+import com.monoboard.app.latin.RichInputMethodSubtype
 import com.monoboard.app.latin.common.Constants.Separators
 import com.monoboard.app.latin.common.Constants.Subtype.ExtraValue
 import com.monoboard.app.latin.common.Constants.Subtype.ExtraValue.KEYBOARD_LAYOUT_SET

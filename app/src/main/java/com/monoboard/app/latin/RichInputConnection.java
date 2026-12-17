@@ -17,6 +17,7 @@ import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
 import android.text.style.CharacterStyle;
 
+import com.monoboard.app.R;
 import com.monoboard.app.keyboard.KeyboardSwitcher;
 import com.monoboard.app.latin.common.ConstantsKt;
 import com.monoboard.app.latin.define.DebugFlags;

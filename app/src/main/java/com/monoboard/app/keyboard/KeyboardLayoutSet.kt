@@ -14,10 +14,10 @@ import com.monoboard.app.keyboard.internal.KeyboardParams
 import com.monoboard.app.keyboard.internal.UniqueKeysCache
 import com.monoboard.app.keyboard.internal.keyboard_parser.LayoutParser
 import com.monoboard.app.keyboard.internal.keyboard_parser.LocaleKeyboardInfos
-import com.monoboard.app.RichInputMethodManager.Companion.getInstance
-import com.monoboard.app.RichInputMethodSubtype
-import com.monoboard.app.RichInputMethodSubtype.Companion.emojiSubtype
-import com.monoboard.app.RichInputMethodSubtype.Companion.noLanguageSubtype
+import com.monoboard.app.latin.RichInputMethodManager.Companion.getInstance
+import com.monoboard.app.latin.RichInputMethodSubtype
+import com.monoboard.app.latin.RichInputMethodSubtype.Companion.emojiSubtype
+import com.monoboard.app.latin.RichInputMethodSubtype.Companion.noLanguageSubtype
 import com.monoboard.app.latin.settings.Settings
 import com.monoboard.app.latin.settings.SettingsValues
 import com.monoboard.app.latin.utils.DictionaryInfoUtils.getLocalesWithEmojiDicts

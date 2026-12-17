@@ -8,7 +8,7 @@ package com.monoboard.app.latin.common
 import android.content.res.Resources
 import com.monoboard.app.compat.locale
 import com.monoboard.app.R
-import com.monoboard.app.RichInputMethodSubtype
+import com.monoboard.app.latin.RichInputMethodSubtype
 import com.monoboard.app.latin.utils.ScriptUtils.script
 import com.monoboard.app.latin.utils.SubtypeLocaleUtils
 import com.monoboard.app.latin.utils.getSecondaryLocales

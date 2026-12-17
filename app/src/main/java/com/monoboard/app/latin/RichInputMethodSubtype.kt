@@ -7,6 +7,7 @@ package com.monoboard.app.latin
 
 import android.view.inputmethod.InputMethodSubtype
 import android.view.inputmethod.InputMethodSubtype.InputMethodSubtypeBuilder
+import com.monoboard.app.R
 import com.monoboard.app.latin.common.Constants
 import com.monoboard.app.latin.common.Constants.Subtype.ExtraValue.KEYBOARD_LAYOUT_SET
 import com.monoboard.app.latin.common.LocaleUtils.constructLocale

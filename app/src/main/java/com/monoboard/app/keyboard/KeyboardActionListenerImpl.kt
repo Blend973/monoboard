@@ -15,7 +15,8 @@ import com.monoboard.app.keyboard.internal.LayoutDirective
 import com.monoboard.app.keyboard.internal.keyboard_parser.floris.KeyCode
 import com.monoboard.app.latin.EmojiAltPhysicalKeyDetector
 import com.monoboard.app.latin.LatinIME
-import com.monoboard.app.RichInputMethodManager
+import com.monoboard.app.latin.RichInputConnection
+import com.monoboard.app.latin.RichInputMethodManager
 import com.monoboard.app.latin.common.Constants
 import com.monoboard.app.latin.common.InputPointers
 import com.monoboard.app.latin.common.combiningRange

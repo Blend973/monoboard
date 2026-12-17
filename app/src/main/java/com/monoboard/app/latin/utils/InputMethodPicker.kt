@@ -14,7 +14,7 @@ import android.view.inputmethod.InputMethodSubtype
 import com.monoboard.app.compat.ImeCompat.switchInputMethodAndSubtype
 import com.monoboard.app.latin.LatinIME
 import com.monoboard.app.R
-import com.monoboard.app.RichInputMethodManager
+import com.monoboard.app.latin.RichInputMethodManager
 import com.monoboard.app.latin.utils.SubtypeLocaleUtils.displayName
 
 // similar to what showSubtypePicker does in https://github.com/rkkr/simple-keyboard/blob/master/app/src/main/java/rkr/simplekeyboard/inputmethod/latin/RichInputMethodManager.java

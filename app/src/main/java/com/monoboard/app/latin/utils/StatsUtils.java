@@ -9,7 +9,7 @@ package com.monoboard.app.latin.utils;
 import android.view.inputmethod.InputMethodSubtype;
 
 import com.monoboard.app.latin.DictionaryFacilitator;
-import com.monoboard.app.RichInputMethodManager;
+import com.monoboard.app.latin.RichInputMethodManager;
 import com.monoboard.app.latin.SuggestedWords;
 import com.monoboard.app.latin.settings.SettingsValues;
 

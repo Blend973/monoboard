@@ -16,6 +16,7 @@ import android.widget.FrameLayout;
 
 import androidx.core.view.ViewKt;
 
+import com.monoboard.app.R;
 import com.monoboard.app.accessibility.AccessibilityUtils;
 import com.monoboard.app.keyboard.MainKeyboardView;
 import com.monoboard.app.latin.common.ColorType;

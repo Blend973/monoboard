@@ -34,7 +34,7 @@ import java.io.File
 import java.util.Locale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
-import com.monoboard.app.RichInputMethodManager
+import com.monoboard.app.latin.RichInputMethodManager
 import com.monoboard.app.latin.makedict.CombinedInputOutput
 import com.monoboard.app.latin.makedict.DictIO
 
