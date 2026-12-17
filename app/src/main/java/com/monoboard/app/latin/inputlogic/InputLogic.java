@@ -676,6 +676,7 @@ public final class InputLogic {
             final SettingsValues settingsValues = inputTransaction.getSettingsValues();
             if (SpaceState.PHANTOM == inputTransaction.getSpaceState()
                     && "bn_khipro".equals(mWordComposer.getCombiningSpec())
+                    && event.getKeyCode() != KeyCode.DELETE
                     && !settingsValues.isWordConnector(codePoint)
                     && !settingsValues.isUsuallyFollowedBySpace(codePoint)) {
                 insertAutomaticSpaceIfOptionsAndTextAllow(settingsValues);
