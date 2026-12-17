@@ -1758,10 +1758,8 @@ public class LatinIME extends InputMethodService implements
         if (window == null)
             return;
         final int color = settingsValues.mColors.get(ColorType.NAVIGATION_BAR);
-        new WindowInsetsControllerCompat(window, window.getDecorView()).setSystemBarsAppearance(
-                ColorUtilKt.isBrightColor(color)
-                        ? WindowInsetsControllerCompat.APPEARANCE_LIGHT_NAVIGATION_BARS : 0,
-                WindowInsetsControllerCompat.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        new WindowInsetsControllerCompat(window, window.getDecorView())
+                .setAppearanceLightNavigationBars(ColorUtilKt.isBrightColor(color));
     }
 
     private void clearNavigationBarColor() {
@@ -1771,8 +1769,8 @@ public class LatinIME extends InputMethodService implements
         final Window window = getWindow().getWindow();
         if (window == null)
             return;
-        new WindowInsetsControllerCompat(window, window.getDecorView()).setSystemBarsAppearance(
-                0, WindowInsetsControllerCompat.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        new WindowInsetsControllerCompat(window, window.getDecorView())
+                .setAppearanceLightNavigationBars(false);
     }
 
     @SuppressLint("SwitchIntDef")

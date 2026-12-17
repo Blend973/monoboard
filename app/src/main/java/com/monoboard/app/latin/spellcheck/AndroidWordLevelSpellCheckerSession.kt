@@ -78,7 +78,7 @@ abstract class AndroidWordLevelSpellCheckerSession(private val mService: Android
             }
             // localeString for this app is always empty, get it from settings if possible
             if (currentInputMethodSubtype.extraValue == "dummy") { // make sure this app is used
-                return getSelectedSubtype(mService.prefs()).locale
+                return getSelectedSubtype(mService.prefs()).languageTag
             }
         }
 

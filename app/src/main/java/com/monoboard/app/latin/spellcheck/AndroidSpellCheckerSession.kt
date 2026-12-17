@@ -16,8 +16,7 @@ import com.monoboard.app.latin.common.LocaleUtils.constructLocale
 import com.monoboard.app.latin.utils.Log
 import com.monoboard.app.latin.utils.SpannableStringUtils
 
-class AndroidSpellCheckerSession(service: AndroidSpellCheckerService) : AndroidWordLevelSpellCheckerSession(service) {
-    private val mResources = service.resources
+class AndroidSpellCheckerSession(private val service: AndroidSpellCheckerService) : AndroidWordLevelSpellCheckerSession(service) {
     private var mSentenceLevelAdapter: SentenceLevelAdapter? = null
 
     private fun fixWronglyInvalidatedWordWithSingleQuote(textInfo: TextInfo, sentenceSuggestionsInfo: SentenceSuggestionsInfo): SentenceSuggestionsInfo? {
@@ -128,7 +127,7 @@ class AndroidSpellCheckerSession(service: AndroidSpellCheckerService) : AndroidW
             if (sentenceLevelAdapter == null) {
                 val localeString = getLocale()
                 if (!TextUtils.isEmpty(localeString)) {
-                    sentenceLevelAdapter = SentenceLevelAdapter(mResources, localeString!!.constructLocale())
+                    sentenceLevelAdapter = SentenceLevelAdapter(service, localeString!!.constructLocale())
                     mSentenceLevelAdapter = sentenceLevelAdapter
                 }
             }

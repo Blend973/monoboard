@@ -7,10 +7,7 @@
 package com.monoboard.app.accessibility
 
 import android.content.Context
-import android.media.AudioDeviceInfo.*
-import android.media.AudioManager
 import android.os.SystemClock
-import android.provider.Settings
 import android.text.TextUtils
 import com.monoboard.app.latin.utils.Log
 import android.view.MotionEvent
@@ -22,12 +19,10 @@ import androidx.core.view.accessibility.AccessibilityEventCompat
 import android.view.inputmethod.EditorInfo
 import com.monoboard.app.R
 import com.monoboard.app.latin.SuggestedWords
-import com.monoboard.app.latin.utils.InputTypeUtils
 
 class AccessibilityUtils private constructor() {
     private lateinit var mContext: Context
     private lateinit var mAccessibilityManager: AccessibilityManager
-    private lateinit var mAudioManager: AudioManager
     /** The most recent auto-correction.  */
     private var mAutoCorrectionWord: String? = null
     /** The most recent typed word for auto-correction.  */
@@ -36,7 +31,6 @@ class AccessibilityUtils private constructor() {
     private fun initInternal(context: Context) {
         mContext = context
         mAccessibilityManager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-        mAudioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     }
 
     /**
@@ -65,21 +59,10 @@ class AccessibilityUtils private constructor() {
      * @return `true` if the device should obscure password characters.
      */
     fun shouldObscureInput(inputType: Int): Boolean {
-        // The user can optionally force speaking passwords.
-        val speakPassword = Settings.Secure.getInt(mContext.contentResolver,
-                Settings.Secure.ACCESSIBILITY_SPEAK_PASSWORD, 0) != 0
-        if (speakPassword) return false
-        // Always speak if the user is listening through headphones.
-        val listeningThroughHeadphones =
-            mAudioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
-                when (it.type) {
-                    TYPE_WIRED_HEADSET, TYPE_WIRED_HEADPHONES, TYPE_BLUETOOTH_SCO, TYPE_BLUETOOTH_A2DP, TYPE_USB_HEADSET, TYPE_HEARING_AID, TYPE_BLE_HEADSET -> true
-                    else -> false
-                }
-            }
-        return if (listeningThroughHeadphones) false
-        else InputTypeUtils.isPasswordInputType(inputType)
-        // Don't speak if the IME is connected to a password field.
+        // Settings.Secure.ACCESSIBILITY_SPEAK_PASSWORD is deprecated: whether passwords are
+        // spoken is controlled by each accessibility service. Apps must ignore that setting and
+        // always provide complete information to accessibility services.
+        return false
     }
 
     /**

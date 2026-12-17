@@ -52,7 +52,9 @@ object LayoutUtilsCustom {
         if (layoutContent.trimStart().startsWith("[") && layoutContent.trimEnd().endsWith("]")) {
             // layout can't be loaded, assume it's json -> load json layout again because the error message shown to the user is from the most recent error
             try {
-                LayoutParser.parseJsonString(layoutContent).map { row -> row.mapNotNull { it.compute(params)?.toKeyParams(params) } }
+                LayoutParser.parseJsonString(layoutContent).forEach { row ->
+                    row.forEach { it.compute(params)?.toKeyParams(params) }
+                }
             } catch (e: Exception) { Log.w(TAG, "json parsing error", e) }
         }
         return false

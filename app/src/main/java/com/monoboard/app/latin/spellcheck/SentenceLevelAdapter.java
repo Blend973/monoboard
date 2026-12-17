@@ -6,7 +6,7 @@
 
 package com.monoboard.app.latin.spellcheck;
 
-import android.content.res.Resources;
+import android.content.Context;
 import android.view.textservice.SentenceSuggestionsInfo;
 import android.view.textservice.SuggestionsInfo;
 import android.view.textservice.TextInfo;
@@ -64,8 +64,9 @@ public class SentenceLevelAdapter {
 
     private static class WordIterator {
         private final SpacingAndPunctuations mSpacingAndPunctuations;
-        public WordIterator(final Resources res, final Locale locale) {
-            mSpacingAndPunctuations = RunInLocaleKt.runInLocale(res, locale, r -> new SpacingAndPunctuations(r, false));
+        public WordIterator(final Context context, final Locale locale) {
+            mSpacingAndPunctuations = RunInLocaleKt.runInLocale(context, locale,
+                    ctx -> new SpacingAndPunctuations(ctx.getResources(), false));
         }
 
         public int getEndOfWord(final CharSequence sequence, final int fromIndex) {
@@ -111,8 +112,8 @@ public class SentenceLevelAdapter {
     }
 
     private final WordIterator mWordIterator;
-    public SentenceLevelAdapter(final Resources res, final Locale locale) {
-        mWordIterator = new WordIterator(res, locale);
+    public SentenceLevelAdapter(final Context context, final Locale locale) {
+        mWordIterator = new WordIterator(context, locale);
     }
 
     public SentenceTextInfoParams getSplitWords(TextInfo originalTextInfo) {
