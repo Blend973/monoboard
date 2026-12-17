@@ -35,6 +35,7 @@ class SuggestedWord {
             return left.getCodePointCount() < right.getCodePointCount();
         }
 
+        Comparator() = default;
         Comparator(const Comparator&) = default;
 
      private:

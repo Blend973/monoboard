@@ -118,6 +118,7 @@ class Ver4PatriciaTrieWritingHelper {
             return left.getDictPos() > right.getDictPos();
         }
 
+        DictProbabilityComparator() = default;
         DictProbabilityComparator(const DictProbabilityComparator&) = default;
 
      private:

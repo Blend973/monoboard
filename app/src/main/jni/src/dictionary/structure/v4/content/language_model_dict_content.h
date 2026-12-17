@@ -218,6 +218,7 @@ class LanguageModelDictContent {
          public:
             bool operator()(const EntryInfoToTurncate &left,
                     const EntryInfoToTurncate &right) const;
+            Comparator() = default;
             Comparator(const Comparator&) = default;
 
          private:
