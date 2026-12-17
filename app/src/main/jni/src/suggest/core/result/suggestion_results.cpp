@@ -89,19 +89,5 @@ void SuggestionResults::getSortedScores(int *const outScores) const {
     }
 }
 
-void SuggestionResults::dumpSuggestions() const {
-    AKLOGE("weight of language model vs spatial model: %f", mWeightOfLangModelVsSpatialModel);
-    std::vector<SuggestedWord> suggestedWords;
-    auto copyOfSuggestedWords = mSuggestedWords;
-    while (!copyOfSuggestedWords.empty()) {
-        suggestedWords.push_back(copyOfSuggestedWords.top());
-        copyOfSuggestedWords.pop();
-    }
-    int index = 0;
-    for (auto it = suggestedWords.rbegin(); it != suggestedWords.rend(); ++it) {
-        DUMP_SUGGESTION(it->getCodePoint(), it->getCodePointCount(), index, it->getScore());
-        index++;
-    }
-}
 
 } // namespace latinime

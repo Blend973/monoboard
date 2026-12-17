@@ -43,6 +43,8 @@ class BloomFilter {
         return mFilter.test(getIndex(position));
     }
 
+    BloomFilter(const BloomFilter&) = default;
+
  private:
     DISALLOW_ASSIGNMENT_OPERATOR(BloomFilter);
 

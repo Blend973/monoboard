@@ -49,22 +49,22 @@ class JniDataUtils {
             jstring keyString = static_cast<jstring>(
                     env->GetObjectArrayElement(attributeKeyStringArray, i));
             const jsize keyUtf8Length = env->GetStringUTFLength(keyString);
-            char keyChars[keyUtf8Length + 1];
-            env->GetStringUTFRegion(keyString, 0, env->GetStringLength(keyString), keyChars);
+            std::vector<char> keyChars(keyUtf8Length + 1);
+            env->GetStringUTFRegion(keyString, 0, env->GetStringLength(keyString), keyChars.data());
             env->DeleteLocalRef(keyString);
             keyChars[keyUtf8Length] = '\0';
             DictionaryHeaderStructurePolicy::AttributeMap::key_type key;
-            HeaderReadWriteUtils::insertCharactersIntoVector(keyChars, &key);
+            HeaderReadWriteUtils::insertCharactersIntoVector(keyChars.data(), &key);
 
             jstring valueString = static_cast<jstring>(
                     env->GetObjectArrayElement(attributeValueStringArray, i));
             const jsize valueUtf8Length = env->GetStringUTFLength(valueString);
-            char valueChars[valueUtf8Length + 1];
-            env->GetStringUTFRegion(valueString, 0, env->GetStringLength(valueString), valueChars);
+            std::vector<char> valueChars(valueUtf8Length + 1);
+            env->GetStringUTFRegion(valueString, 0, env->GetStringLength(valueString), valueChars.data());
             env->DeleteLocalRef(valueString);
             valueChars[valueUtf8Length] = '\0';
             DictionaryHeaderStructurePolicy::AttributeMap::mapped_type value;
-            HeaderReadWriteUtils::insertCharactersIntoVector(valueChars, &value);
+            HeaderReadWriteUtils::insertCharactersIntoVector(valueChars.data(), &value);
             attributeMap[key] = value;
         }
         return attributeMap;
@@ -74,7 +74,7 @@ class JniDataUtils {
             const int maxLength, const int *const codePoints, const int codePointCount,
             const bool needsNullTermination) {
         const int codePointBufSize = std::min(maxLength, codePointCount);
-        int outputCodePonts[codePointBufSize];
+        std::vector<int> outputCodePonts(codePointBufSize);
         int outputCodePointCount = 0;
         for (int i = 0; i < codePointBufSize; ++i) {
             const int codePoint = codePoints[i];
@@ -92,7 +92,7 @@ class JniDataUtils {
             outputCodePonts[outputCodePointCount++] = codePointToOutput;
         }
         env->SetIntArrayRegion(intArrayToOutputCodePoints, start, outputCodePointCount,
-                outputCodePonts);
+                outputCodePonts.data());
         if (needsNullTermination && outputCodePointCount < maxLength) {
             env->SetIntArrayRegion(intArrayToOutputCodePoints, start + outputCodePointCount,
                     1 /* len */, &CODE_POINT_NULL);

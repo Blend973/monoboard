@@ -101,12 +101,12 @@ template<class DictConstants, class DictBuffers, class DictBuffersPtr, class Str
         DictionaryStructureWithBufferPolicyFactory::newPolicyForDirectoryDict(
                 const char *const path, const bool isUpdatable) {
     const int headerFilePathBufSize = PATH_MAX + 1 /* terminator */;
-    char headerFilePath[headerFilePathBufSize];
-    getHeaderFilePathInDictDir(path, headerFilePathBufSize, headerFilePath);
+    std::vector<char> headerFilePath(headerFilePathBufSize);
+    getHeaderFilePathInDictDir(path, headerFilePathBufSize, headerFilePath.data());
     // Allocated buffer in MmapedBuffer::openBuffer() will be freed in the destructor of
     // MmappedBufferPtr if the instance has the responsibility.
     MmappedBuffer::MmappedBufferPtr mmappedBuffer =
-            MmappedBuffer::openBuffer(headerFilePath, isUpdatable);
+            MmappedBuffer::openBuffer(headerFilePath.data(), isUpdatable);
     if (!mmappedBuffer) {
         return nullptr;
     }
@@ -123,13 +123,13 @@ template<class DictConstants, class DictBuffers, class DictBuffersPtr, class Str
                     backward::v402::Ver4DictBuffers,
                     backward::v402::Ver4DictBuffers::Ver4DictBuffersPtr,
                     backward::v402::Ver4PatriciaTriePolicy>(
-                            headerFilePath, formatVersion, std::move(mmappedBuffer));
+                            headerFilePath.data(), formatVersion, std::move(mmappedBuffer));
         }
         case FormatUtils::VERSION_4_ONLY_FOR_TESTING:
         case FormatUtils::VERSION_403: {
             return newPolicyForV4Dict<Ver4DictConstants, Ver4DictBuffers,
                     Ver4DictBuffers::Ver4DictBuffersPtr, Ver4PatriciaTriePolicy>(
-                            headerFilePath, formatVersion, std::move(mmappedBuffer));
+                            headerFilePath.data(), formatVersion, std::move(mmappedBuffer));
         }
         default:
             AKLOGE("DICT: dictionary format is unknown, bad magic number. path: %s", path);
@@ -145,19 +145,19 @@ template<class DictConstants, class DictBuffers, class DictBuffersPtr, class Str
                 const char *const headerFilePath, const FormatUtils::FORMAT_VERSION formatVersion,
                 MmappedBuffer::MmappedBufferPtr &&mmappedBuffer) {
     const int dictDirPathBufSize = strlen(headerFilePath) + 1 /* terminator */;
-    char dictPath[dictDirPathBufSize];
+    std::vector<char> dictPath(dictDirPathBufSize);
     if (!FileUtils::getFilePathWithoutSuffix(headerFilePath,
-            DictConstants::HEADER_FILE_EXTENSION, dictDirPathBufSize, dictPath)) {
+            DictConstants::HEADER_FILE_EXTENSION, dictDirPathBufSize, dictPath.data())) {
         AKLOGE("Dictionary file name is not valid as a ver4 dictionary. header path: %s",
                 headerFilePath);
         ASSERT(false);
         return nullptr;
     }
     DictBuffersPtr dictBuffers =
-            DictBuffers::openVer4DictBuffers(dictPath, std::move(mmappedBuffer), formatVersion);
+            DictBuffers::openVer4DictBuffers(dictPath.data(), std::move(mmappedBuffer), formatVersion);
     if (!dictBuffers || !dictBuffers->isValid()) {
         AKLOGE("DICT: The dictionary doesn't satisfy ver4 format requirements. path: %s",
-                dictPath);
+                dictPath.data());
         ASSERT(false);
         return nullptr;
     }
@@ -200,10 +200,10 @@ template<class DictConstants, class DictBuffers, class DictBuffersPtr, class Str
         const char *const dictDirPath, const int outHeaderFileBufSize,
         char *const outHeaderFilePath) {
     const int dictNameBufSize = strlen(dictDirPath) + 1 /* terminator */;
-    char dictName[dictNameBufSize];
-    FileUtils::getBasename(dictDirPath, dictNameBufSize, dictName);
+    std::vector<char> dictName(dictNameBufSize);
+    FileUtils::getBasename(dictDirPath, dictNameBufSize, dictName.data());
     snprintf(outHeaderFilePath, outHeaderFileBufSize, "%s/%s%s", dictDirPath,
-            dictName, Ver4DictConstants::HEADER_FILE_EXTENSION);
+            dictName.data(), Ver4DictConstants::HEADER_FILE_EXTENSION);
 }
 
 } // namespace latinime

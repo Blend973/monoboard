@@ -155,7 +155,7 @@ fun SubtypeScreen(
                     WithSmallTitle(stringResource(R.string.secondary_locale)) {
                         ActionRow(onClick = { showSecondaryLocaleDialog = true }) {
                             val text = getSecondaryLocales(currentSubtype.extraValues).joinToString(", ") {
-                                it.localizedDisplayName(ctx.resources)
+                                it.localizedDisplayName(ctx)
                             }.ifEmpty { stringResource(R.string.action_none) }
                             Text(text, modifier = Modifier
                                 .weight(1f)
@@ -299,7 +299,7 @@ fun SubtypeScreen(
                 items = availableLocalesForScript,
                 initialSelection = currentSubtype.getExtraValueOf(ExtraValue.SECONDARY_LOCALES)
                     ?.split(Separators.KV)?.map { it.constructLocale() }.orEmpty(),
-                getItemName = { it.localizedDisplayName(ctx.resources) }
+                getItemName = { it.localizedDisplayName(ctx) }
             )
         if (showKeyOrderDialog) {
             val setting = currentSubtype.getExtraValueOf(ExtraValue.POPUP_ORDER)

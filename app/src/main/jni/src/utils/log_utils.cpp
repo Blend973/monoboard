@@ -18,6 +18,7 @@
 
 #include <cstdio>
 #include <stdarg.h>
+#include <vector>
 
 #include "defines.h"
 
@@ -58,10 +59,10 @@ namespace latinime {
         } else {
             // The buffer was not large enough.
             va_start(argList, format);
-            char variableSizeCString[size];
-            vsnprintf(variableSizeCString, size, format, argList);
+            std::vector<char> variableSizeCString(size);
+            vsnprintf(variableSizeCString.data(), size, format, argList);
             va_end(argList);
-            javaString = env->NewStringUTF(variableSizeCString);
+            javaString = env->NewStringUTF(variableSizeCString.data());
         }
 
         env->CallStaticIntMethod(androidUtilLogClass, logDotIMethodId, javaTag, javaString);

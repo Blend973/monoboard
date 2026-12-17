@@ -72,7 +72,7 @@ abstract class AndroidWordLevelSpellCheckerSession(private val mService: Android
         val imm = mService.applicationContext.getSystemService(InputMethodManager::class.java)
         val currentInputMethodSubtype = imm?.currentInputMethodSubtype
         if (currentInputMethodSubtype != null) {
-            val localeString = currentInputMethodSubtype.locale
+            val localeString = currentInputMethodSubtype.languageTag
             if (localeString.isNotEmpty()) {
                 return localeString // Use keyboard locale if available in the spell checker
             }

@@ -50,8 +50,10 @@ class WordProperty {
         return mNgrams;
     }
 
- private:
     // Default copy constructor is used for using as a return value.
+    WordProperty(const WordProperty&) = default;
+
+ private:
     DISALLOW_ASSIGNMENT_OPERATOR(WordProperty);
 
     const std::vector<int> mCodePoints;

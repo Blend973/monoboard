@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import com.monoboard.app.compat.locale
 import com.monoboard.app.keyboard.KeyboardSwitcher
 import com.monoboard.app.keyboard.internal.KeyboardIconsSet
-import com.monoboard.app.BuildConfig
 import com.monoboard.app.latin.InputAttributes
 import com.monoboard.app.R
 import com.monoboard.app.latin.common.FileUtils
@@ -76,7 +75,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
             Settings.getInstance().loadSettings(this, resources.configuration.locale(), inputAttributes)
         }
         ExecutorUtils.getBackgroundExecutor(ExecutorUtils.KEYBOARD).execute { cleanUnusedMainDicts(this) }
-        crashReportFiles.value = findCrashReports(!BuildConfig.DEBUG && !DebugFlags.DEBUG_ENABLED)
+        crashReportFiles.value = findCrashReports(!DebugFlags.DEBUG_ENABLED)
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         if (!UncachedInputMethodManagerUtils.isThisImeCurrent(this, imm))
             KeyboardIconsSet.instance.loadIcons(this) // otherwise we may crash when displaying toolbar keys
@@ -200,7 +199,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
     private fun saveCrashReports(uri: Uri) {
         val files = findCrashReports(false)
         if (files.isEmpty()) return
-        runCatching {
+        try {
             contentResolver.openOutputStream(uri)?.use {
                 val bos = BufferedOutputStream(it)
                 val z = ZipOutputStream(bos)
@@ -217,6 +216,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
                     file.delete()
                 }
             }
+        } catch (e: Exception) {
         }
     }
 

@@ -51,6 +51,8 @@ class LanguageModelDictContent {
         int getWordId() const { return mWordId; }
         const ProbabilityEntry getProbabilityEntry() const { return mProbabilityEntry; }
 
+        WordIdAndProbabilityEntry(const WordIdAndProbabilityEntry&) = default;
+
      private:
         DISALLOW_DEFAULT_CONSTRUCTOR(WordIdAndProbabilityEntry);
         DISALLOW_ASSIGNMENT_OPERATOR(WordIdAndProbabilityEntry);
@@ -81,6 +83,8 @@ class LanguageModelDictContent {
             return *this;
         }
 
+        EntryIterator(const EntryIterator&) = default;
+
      private:
         DISALLOW_DEFAULT_CONSTRUCTOR(EntryIterator);
         DISALLOW_ASSIGNMENT_OPERATOR(EntryIterator);
@@ -103,6 +107,8 @@ class LanguageModelDictContent {
             return EntryIterator(mTrieMapRange.end(), mHasHistoricalInfo);
         }
 
+        EntryRange(const EntryRange&) = default;
+
      private:
         DISALLOW_DEFAULT_CONSTRUCTOR(EntryRange);
         DISALLOW_ASSIGNMENT_OPERATOR(EntryRange);
@@ -122,6 +128,8 @@ class LanguageModelDictContent {
         int getTargetWordId() const { return mTargetWordId; }
         const WordAttributes &getWordAttributes() const { return mWordAttributes; }
         const ProbabilityEntry &getProbabilityEntry() const { return mProbabilityEntry; }
+
+        DumppedFullEntryInfo(const DumppedFullEntryInfo&) = default;
 
      private:
         DISALLOW_ASSIGNMENT_OPERATOR(DumppedFullEntryInfo);
@@ -210,6 +218,8 @@ class LanguageModelDictContent {
          public:
             bool operator()(const EntryInfoToTurncate &left,
                     const EntryInfoToTurncate &right) const;
+            Comparator(const Comparator&) = default;
+
          private:
             DISALLOW_ASSIGNMENT_OPERATOR(Comparator);
         };

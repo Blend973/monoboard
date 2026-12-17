@@ -27,6 +27,7 @@
 #include <cstring>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <vector>
 
 #include "dictionary/utils/dict_file_writing_utils.h"
 #include "dictionary/utils/file_utils.h"
@@ -55,59 +56,59 @@ bool Ver4DictBuffers::flushHeaderAndDictBuffers(const char *const dictDirPath,
     // Create temporary directory.
     const int tmpDirPathBufSize = FileUtils::getFilePathWithSuffixBufSize(dictDirPath,
             DictFileWritingUtils::TEMP_FILE_SUFFIX_FOR_WRITING_DICT_FILE);
-    char tmpDirPath[tmpDirPathBufSize];
+    std::vector<char> tmpDirPath(tmpDirPathBufSize);
     FileUtils::getFilePathWithSuffix(dictDirPath,
             DictFileWritingUtils::TEMP_FILE_SUFFIX_FOR_WRITING_DICT_FILE, tmpDirPathBufSize,
-            tmpDirPath);
-    if (FileUtils::existsDir(tmpDirPath)) {
-        if (!FileUtils::removeDirAndFiles(tmpDirPath)) {
-            AKLOGE("Existing directory %s cannot be removed.", tmpDirPath);
+            tmpDirPath.data());
+    if (FileUtils::existsDir(tmpDirPath.data())) {
+        if (!FileUtils::removeDirAndFiles(tmpDirPath.data())) {
+            AKLOGE("Existing directory %s cannot be removed.", tmpDirPath.data());
             ASSERT(false);
             return false;
         }
     }
     umask(S_IWGRP | S_IWOTH);
-    if (mkdir(tmpDirPath, S_IRWXU) == -1) {
-        AKLOGE("Cannot create directory: %s. errno: %d.", tmpDirPath, errno);
+    if (mkdir(tmpDirPath.data(), S_IRWXU) == -1) {
+        AKLOGE("Cannot create directory: %s. errno: %d.", tmpDirPath.data(), errno);
         return false;
     }
     // Get dictionary base path.
     const int dictNameBufSize = strlen(dictDirPath) + 1 /* terminator */;
-    char dictName[dictNameBufSize];
-    FileUtils::getBasename(dictDirPath, dictNameBufSize, dictName);
-    const int dictPathBufSize = FileUtils::getFilePathBufSize(tmpDirPath, dictName);
-    char dictPath[dictPathBufSize];
-    FileUtils::getFilePath(tmpDirPath, dictName, dictPathBufSize, dictPath);
+    std::vector<char> dictName(dictNameBufSize);
+    FileUtils::getBasename(dictDirPath, dictNameBufSize, dictName.data());
+    const int dictPathBufSize = FileUtils::getFilePathBufSize(tmpDirPath.data(), dictName.data());
+    std::vector<char> dictPath(dictPathBufSize);
+    FileUtils::getFilePath(tmpDirPath.data(), dictName.data(), dictPathBufSize, dictPath.data());
 
     // Write header file.
-    if (!DictFileWritingUtils::flushBufferToFileWithSuffix(dictPath,
+    if (!DictFileWritingUtils::flushBufferToFileWithSuffix(dictPath.data(),
             Ver4DictConstants::HEADER_FILE_EXTENSION, headerBuffer)) {
-        AKLOGE("Dictionary header file %s%s cannot be written.", tmpDirPath,
+        AKLOGE("Dictionary header file %s%s cannot be written.", tmpDirPath.data(),
                 Ver4DictConstants::HEADER_FILE_EXTENSION);
         return false;
     }
     // Write trie file.
-    if (!DictFileWritingUtils::flushBufferToFileWithSuffix(dictPath,
+    if (!DictFileWritingUtils::flushBufferToFileWithSuffix(dictPath.data(),
             Ver4DictConstants::TRIE_FILE_EXTENSION, &mExpandableTrieBuffer)) {
-        AKLOGE("Dictionary trie file %s%s cannot be written.", tmpDirPath,
+        AKLOGE("Dictionary trie file %s%s cannot be written.", tmpDirPath.data(),
                 Ver4DictConstants::TRIE_FILE_EXTENSION);
         return false;
     }
     // Write dictionary contents.
-    if (!mTerminalPositionLookupTable.flushToFile(dictPath)) {
-        AKLOGE("Terminal position lookup table cannot be written. %s", tmpDirPath);
+    if (!mTerminalPositionLookupTable.flushToFile(dictPath.data())) {
+        AKLOGE("Terminal position lookup table cannot be written. %s", tmpDirPath.data());
         return false;
     }
-    if (!mProbabilityDictContent.flushToFile(dictPath)) {
-        AKLOGE("Probability dict content cannot be written. %s", tmpDirPath);
+    if (!mProbabilityDictContent.flushToFile(dictPath.data())) {
+        AKLOGE("Probability dict content cannot be written. %s", tmpDirPath.data());
         return false;
     }
-    if (!mBigramDictContent.flushToFile(dictPath)) {
-        AKLOGE("Bigram dict content cannot be written. %s", tmpDirPath);
+    if (!mBigramDictContent.flushToFile(dictPath.data())) {
+        AKLOGE("Bigram dict content cannot be written. %s", tmpDirPath.data());
         return false;
     }
-    if (!mShortcutDictContent.flushToFile(dictPath)) {
-        AKLOGE("Shortcut dict content cannot be written. %s", tmpDirPath);
+    if (!mShortcutDictContent.flushToFile(dictPath.data())) {
+        AKLOGE("Shortcut dict content cannot be written. %s", tmpDirPath.data());
         return false;
     }
     // Remove existing dictionary.
@@ -117,8 +118,8 @@ bool Ver4DictBuffers::flushHeaderAndDictBuffers(const char *const dictDirPath,
         return false;
     }
     // Rename temporary directory.
-    if (rename(tmpDirPath, dictDirPath) != 0) {
-        AKLOGE("%s cannot be renamed to %s", tmpDirPath, dictDirPath);
+    if (rename(tmpDirPath.data(), dictDirPath) != 0) {
+        AKLOGE("%s cannot be renamed to %s", tmpDirPath.data(), dictDirPath);
         ASSERT(false);
         return false;
     }

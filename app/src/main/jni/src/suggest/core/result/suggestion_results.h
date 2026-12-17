@@ -43,7 +43,6 @@ class SuggestionResults {
             const int score, const int type, const int indexToPartialCommit,
             const int autocimmitFirstWordConfindence);
     void getSortedScores(int *const outScores) const;
-    void dumpSuggestions() const;
 
     void setWeightOfLangModelVsSpatialModel(const float weightOfLangModelVsSpatialModel) {
         mWeightOfLangModelVsSpatialModel = weightOfLangModelVsSpatialModel;

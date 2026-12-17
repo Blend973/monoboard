@@ -179,7 +179,7 @@ int DynamicPtReadingHelper::getCodePointsAndReturnCodePointCount(const int maxCo
         int *const outCodePoints) {
     // This method traverses parent nodes from the terminal by following parent pointers; thus,
     // node code points are stored in the buffer in the reverse order.
-    int reverseCodePoints[maxCodePointCount];
+    std::vector<int> reverseCodePoints(maxCodePointCount);
     const PtNodeParams terminalPtNodeParams(getPtNodeParams());
     // First, read the terminal node and get its probability.
     if (!isValidTerminalNode(terminalPtNodeParams)) {
@@ -197,7 +197,7 @@ int DynamicPtReadingHelper::getCodePointsAndReturnCodePointCount(const int maxCo
         }
         // Store node code points to buffer in the reverse order.
         fetchMergedNodeCodePointsInReverseOrder(ptNodeParams, getPrevTotalCodePointCount(),
-                reverseCodePoints);
+                reverseCodePoints.data());
         // Follow parent node toward the root node.
         readParentNode(ptNodeParams);
     }
@@ -214,7 +214,7 @@ int DynamicPtReadingHelper::getCodePointsAndReturnCodePointCount(const int maxCo
 
 int DynamicPtReadingHelper::getTerminalPtNodePositionOfWord(const int *const inWord,
         const size_t length, const bool forceLowerCaseSearch) {
-    int searchCodePoints[length];
+    std::vector<int> searchCodePoints(length);
     for (size_t i = 0; i < length; ++i) {
         searchCodePoints[i] = forceLowerCaseSearch ? CharUtils::toLowerCase(inWord[i]) : inWord[i];
     }

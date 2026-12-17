@@ -80,7 +80,7 @@ open class KeyboardAccessibilityDelegate<KV : KeyboardView>(
      * @param text The text to send with the event.
      */
     protected fun sendWindowStateChanged(text: String?) {
-        val stateChange = AccessibilityUtils.obtainEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        val stateChange = AccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
         mKeyboardView.onInitializeAccessibilityEvent(stateChange)
         stateChange.text.add(text)
         stateChange.contentDescription = null

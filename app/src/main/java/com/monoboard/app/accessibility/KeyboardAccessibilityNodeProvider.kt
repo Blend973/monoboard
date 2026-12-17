@@ -12,7 +12,6 @@ import com.monoboard.app.latin.utils.Log
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityRecord
-import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityEventCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeProviderCompat
@@ -94,7 +93,7 @@ class KeyboardAccessibilityNodeProvider<KV : KeyboardView>(
     fun createAccessibilityEvent(key: Key, eventType: Int): AccessibilityEvent {
         val virtualViewId = getVirtualViewIdOf(key)
         val keyDescription = getKeyDescription(key)
-        val event = AccessibilityUtils.obtainEvent(eventType)
+        val event = AccessibilityEvent(eventType)
         event.packageName = mKeyboardView.context.packageName
         event.className = key.javaClass.name
         event.contentDescription = keyDescription
@@ -158,7 +157,7 @@ class KeyboardAccessibilityNodeProvider<KV : KeyboardView>(
             // We are requested to create an AccessibilityNodeInfo describing
             // this View, i.e. the root of the virtual sub-tree.
             val rootInfo = AccessibilityNodeInfoCompat.obtain(mKeyboardView)
-            ViewCompat.onInitializeAccessibilityNodeInfo(mKeyboardView, rootInfo)
+            mKeyboardView.onInitializeAccessibilityNodeInfo(rootInfo.unwrap())
             updateParentLocation()
             // Add the virtual children of the root View.
             val sortedKeys = keyboard.sortedKeys
@@ -190,7 +189,8 @@ class KeyboardAccessibilityNodeProvider<KV : KeyboardView>(
         info.packageName = mKeyboardView.context.packageName
         info.className = key.javaClass.name
         info.contentDescription = keyDescription
-        info.setBoundsInParent(boundsInParent)
+        // setBoundsInParent is deprecated: accessibility services should not care about
+        // parent-relative bounds (bounds in screen are set below).
         info.setBoundsInScreen(boundsInScreen)
         info.setParent(mKeyboardView)
         info.setSource(mKeyboardView, virtualViewId)

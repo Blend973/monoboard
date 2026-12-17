@@ -71,54 +71,54 @@ bool Ver4DictBuffers::flushHeaderAndDictBuffers(const char *const dictDirPath,
     // Create temporary directory.
     const int tmpDirPathBufSize = FileUtils::getFilePathWithSuffixBufSize(dictDirPath,
             DictFileWritingUtils::TEMP_FILE_SUFFIX_FOR_WRITING_DICT_FILE);
-    char tmpDirPath[tmpDirPathBufSize];
+    std::vector<char> tmpDirPath(tmpDirPathBufSize);
     FileUtils::getFilePathWithSuffix(dictDirPath,
             DictFileWritingUtils::TEMP_FILE_SUFFIX_FOR_WRITING_DICT_FILE, tmpDirPathBufSize,
-            tmpDirPath);
-    if (FileUtils::existsDir(tmpDirPath)) {
-        if (!FileUtils::removeDirAndFiles(tmpDirPath)) {
-            AKLOGE("Existing directory %s cannot be removed.", tmpDirPath);
+            tmpDirPath.data());
+    if (FileUtils::existsDir(tmpDirPath.data())) {
+        if (!FileUtils::removeDirAndFiles(tmpDirPath.data())) {
+            AKLOGE("Existing directory %s cannot be removed.", tmpDirPath.data());
             ASSERT(false);
             return false;
         }
     }
     umask(S_IWGRP | S_IWOTH);
-    if (mkdir(tmpDirPath, S_IRWXU) == -1) {
-        AKLOGE("Cannot create directory: %s. errno: %d.", tmpDirPath, errno);
+    if (mkdir(tmpDirPath.data(), S_IRWXU) == -1) {
+        AKLOGE("Cannot create directory: %s. errno: %d.", tmpDirPath.data(), errno);
         return false;
     }
     // Get dictionary base path.
     const int dictNameBufSize = strlen(dictDirPath) + 1 /* terminator */;
-    char dictName[dictNameBufSize];
-    FileUtils::getBasename(dictDirPath, dictNameBufSize, dictName);
-    const int dictPathBufSize = FileUtils::getFilePathBufSize(tmpDirPath, dictName);
-    char dictPath[dictPathBufSize];
-    FileUtils::getFilePath(tmpDirPath, dictName, dictPathBufSize, dictPath);
+    std::vector<char> dictName(dictNameBufSize);
+    FileUtils::getBasename(dictDirPath, dictNameBufSize, dictName.data());
+    const int dictPathBufSize = FileUtils::getFilePathBufSize(tmpDirPath.data(), dictName.data());
+    std::vector<char> dictPath(dictPathBufSize);
+    FileUtils::getFilePath(tmpDirPath.data(), dictName.data(), dictPathBufSize, dictPath.data());
 
     // Write header file.
-    if (!DictFileWritingUtils::flushBufferToFileWithSuffix(dictPath,
+    if (!DictFileWritingUtils::flushBufferToFileWithSuffix(dictPath.data(),
             Ver4DictConstants::HEADER_FILE_EXTENSION, headerBuffer)) {
-        AKLOGE("Dictionary header file %s%s cannot be written.", tmpDirPath,
+        AKLOGE("Dictionary header file %s%s cannot be written.", tmpDirPath.data(),
                 Ver4DictConstants::HEADER_FILE_EXTENSION);
         return false;
     }
 
     // Write body file.
-    const int bodyFilePathBufSize = FileUtils::getFilePathWithSuffixBufSize(dictPath,
+    const int bodyFilePathBufSize = FileUtils::getFilePathWithSuffixBufSize(dictPath.data(),
             Ver4DictConstants::BODY_FILE_EXTENSION);
-    char bodyFilePath[bodyFilePathBufSize];
-    FileUtils::getFilePathWithSuffix(dictPath, Ver4DictConstants::BODY_FILE_EXTENSION,
-            bodyFilePathBufSize, bodyFilePath);
+    std::vector<char> bodyFilePath(bodyFilePathBufSize);
+    FileUtils::getFilePathWithSuffix(dictPath.data(), Ver4DictConstants::BODY_FILE_EXTENSION,
+            bodyFilePathBufSize, bodyFilePath.data());
 
-    const int fd = open(bodyFilePath, O_WRONLY | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR);
+    const int fd = open(bodyFilePath.data(), O_WRONLY | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR);
     if (fd == -1) {
-        AKLOGE("File %s cannot be opened. errno: %d", bodyFilePath, errno);
+        AKLOGE("File %s cannot be opened. errno: %d", bodyFilePath.data(), errno);
         ASSERT(false);
         return false;
     }
     FILE *const file = fdopen(fd, "wb");
     if (!file) {
-        AKLOGE("fdopen failed for the file %s. errno: %d", bodyFilePath, errno);
+        AKLOGE("fdopen failed for the file %s. errno: %d", bodyFilePath.data(), errno);
         ASSERT(false);
         return false;
     }
@@ -135,8 +135,8 @@ bool Ver4DictBuffers::flushHeaderAndDictBuffers(const char *const dictDirPath,
         return false;
     }
     // Rename temporary directory.
-    if (rename(tmpDirPath, dictDirPath) != 0) {
-        AKLOGE("%s cannot be renamed to %s", tmpDirPath, dictDirPath);
+    if (rename(tmpDirPath.data(), dictDirPath) != 0) {
+        AKLOGE("%s cannot be renamed to %s", tmpDirPath.data(), dictDirPath);
         ASSERT(false);
         return false;
     }

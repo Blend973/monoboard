@@ -18,6 +18,8 @@
 
 #include "com_android_inputmethod_latin_DicTraverseSession.h"
 
+#include <vector>
+
 #include "defines.h"
 #include "dictionary/property/ngram_context.h"
 #include "jni.h"
@@ -44,9 +46,9 @@ static void latinime_initDicTraverseSession(JNIEnv *env, jclass clazz, jlong tra
         ts->init(dict, &emptyNgramContext, 0 /* suggestOptions */);
         return;
     }
-    int prevWord[previousWordLength];
-    env->GetIntArrayRegion(previousWord, 0, previousWordLength, prevWord);
-    NgramContext ngramContext(prevWord, previousWordLength, false /* isStartOfSentence */);
+    std::vector<int> prevWord(previousWordLength);
+    env->GetIntArrayRegion(previousWord, 0, previousWordLength, prevWord.data());
+    NgramContext ngramContext(prevWord.data(), previousWordLength, false /* isStartOfSentence */);
     ts->init(dict, &ngramContext, 0 /* suggestOptions */);
 }
 

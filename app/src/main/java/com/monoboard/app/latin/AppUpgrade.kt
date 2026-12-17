@@ -240,14 +240,20 @@ private object AppUpgrade {
             val customLongpressCodes = readCustomKeyCodes("toolbar_custom_longpress_codes")
             prefs.edit { remove("toolbar_custom_longpress_codes").remove("toolbar_custom_key_codes") }
             val combined = EnumMap<ToolbarKey, Pair<Int?, Int?>>(ToolbarKey::class.java)
-            customCodes.forEach { runCatching {
-                val key = ToolbarKey.valueOf(it.key)
-                combined[key] = (combined[key] ?: (null to null)).copy(first = it.value)
-            } }
-            customLongpressCodes.forEach { runCatching {
-                val key = ToolbarKey.valueOf(it.key)
-                combined[key] = (combined[key] ?: (null to null)).copy(second = it.value)
-            } }
+            customCodes.forEach {
+                try {
+                    val key = ToolbarKey.valueOf(it.key)
+                    combined[key] = (combined[key] ?: (null to null)).copy(first = it.value)
+                } catch (e: Exception) {
+                }
+            }
+            customLongpressCodes.forEach {
+                try {
+                    val key = ToolbarKey.valueOf(it.key)
+                    combined[key] = (combined[key] ?: (null to null)).copy(second = it.value)
+                } catch (e: Exception) {
+                }
+            }
             writeCustomKeyCodes(prefs, combined)
         }
         if (oldVersion <= 2303) {

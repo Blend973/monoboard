@@ -18,6 +18,7 @@
 #define LATINIME_EDIT_DISTANCE_H
 
 #include <algorithm>
+#include <vector>
 
 #include "defines.h"
 #include "suggest/policyimpl/utils/edit_distance_policy.h"
@@ -30,7 +31,7 @@ class EditDistance {
     AK_FORCE_INLINE static float getEditDistance(const EditDistancePolicy *const policy) {
         const int beforeLength = policy->getString0Length();
         const int afterLength = policy->getString1Length();
-        float dp[(beforeLength + 1) * (afterLength + 1)];
+        std::vector<float> dp((beforeLength + 1) * (afterLength + 1));
         for (int i = 0; i <= beforeLength; ++i) {
             dp[(afterLength + 1) * i] = i * policy->getInsertionCost(i - 1, -1);
         }
@@ -53,35 +54,7 @@ class EditDistance {
                 }
             }
         }
-        if (DEBUG_EDIT_DISTANCE) {
-            AKLOGI("IN = %d, OUT = %d", beforeLength, afterLength);
-            for (int i = 0; i < beforeLength + 1; ++i) {
-                for (int j = 0; j < afterLength + 1; ++j) {
-                    AKLOGI("EDIT[%d][%d], %f", i, j, dp[(afterLength + 1) * i + j]);
-                }
-            }
-        }
         return dp[(beforeLength + 1) * (afterLength + 1) - 1];
-    }
-
-    AK_FORCE_INLINE static void dumpEditDistance10ForDebug(const float *const editDistanceTable,
-            const int editDistanceTableWidth, const int outputLength) {
-        if (DEBUG_DICT) {
-            AKLOGI("EditDistanceTable");
-            for (int i = 0; i <= 10; ++i) {
-                float c[11];
-                for (int j = 0; j <= 10; ++j) {
-                    if (j < editDistanceTableWidth + 1 && i < outputLength + 1) {
-                        c[j] = (editDistanceTable + i * (editDistanceTableWidth + 1))[j];
-                    } else {
-                        c[j] = -1.0f;
-                    }
-                }
-                AKLOGI("[ %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f ]",
-                        c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10]);
-                (void)c; // To suppress compiler warning
-            }
-        }
     }
 
  private:

@@ -33,7 +33,9 @@ import com.monoboard.app.latin.utils.InputTypeUtils
 import com.monoboard.app.latin.utils.Log
 import com.monoboard.app.latin.utils.ToolbarKey
 import com.monoboard.app.latin.utils.prefs
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -45,6 +47,7 @@ class ClipboardHistoryManager(
     private var clipboardSuggestionView: View? = null
     private var clipboardDao: ClipboardDao? = null
     private var tempPrimaryClip = false
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     fun onCreate() {
         clipboardManager = latinIME.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -114,7 +117,7 @@ class ClipboardHistoryManager(
         // a. it can happen that we switch back before the pasting has started, in that case we only past the primary clip
         // b. if we switch while the clip is pasted, it might crash the app (tested with joplin and logseq)
         // todo: replacing the current primary clip is far from ideal, try finding a different way
-        GlobalScope.launch {
+        scope.launch {
             delay(500)
             try {
                 clipboardManager.setPrimaryClip(primaryClip)

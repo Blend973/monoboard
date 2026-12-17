@@ -9,7 +9,6 @@ package com.monoboard.app.accessibility
 import android.content.Context
 import android.media.AudioDeviceInfo.*
 import android.media.AudioManager
-import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextUtils
@@ -19,6 +18,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
+import androidx.core.view.accessibility.AccessibilityEventCompat
 import android.view.inputmethod.EditorInfo
 import com.monoboard.app.R
 import com.monoboard.app.latin.SuggestedWords
@@ -66,11 +66,9 @@ class AccessibilityUtils private constructor() {
      */
     fun shouldObscureInput(inputType: Int): Boolean {
         // The user can optionally force speaking passwords.
-        if (Settings.Secure.ACCESSIBILITY_SPEAK_PASSWORD != null) {
-            val speakPassword = Settings.Secure.getInt(mContext.contentResolver,
-                    Settings.Secure.ACCESSIBILITY_SPEAK_PASSWORD, 0) != 0
-            if (speakPassword) return false
-        }
+        val speakPassword = Settings.Secure.getInt(mContext.contentResolver,
+                Settings.Secure.ACCESSIBILITY_SPEAK_PASSWORD, 0) != 0
+        if (speakPassword) return false
         // Always speak if the user is listening through headphones.
         val listeningThroughHeadphones =
             mAudioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
@@ -141,15 +139,15 @@ class AccessibilityUtils private constructor() {
         // The following is a hack to avoid using the heavy-weight TextToSpeech
         // class. Instead, we're just forcing a fake AccessibilityEvent into
         // the screen reader to make it speak.
-        val event = obtainEvent()
+        val event = AccessibilityEvent(AccessibilityEventCompat.TYPE_ANNOUNCEMENT)
         event.packageName = PACKAGE
         event.className = CLASS
         event.eventTime = SystemClock.uptimeMillis()
         event.isEnabled = true
         event.text.add(text)
-        // Platforms starting at SDK version 16 (Build.VERSION_CODES.JELLY_BEAN) should use
-        // announce events.
-        event.eventType = AccessibilityEvent.TYPE_ANNOUNCEMENT
+        // AccessibilityEvent.TYPE_ANNOUNCEMENT is deprecated since API 36; the compat
+        // constant has the same value and is not deprecated. It is passed to the
+        // AccessibilityEvent constructor above.
         val viewParent = view.parent
         if (viewParent == null || viewParent !is ViewGroup) {
             Log.e(TAG, "Failed to obtain ViewParent in announceForAccessibility")
@@ -217,20 +215,5 @@ class AccessibilityUtils private constructor() {
             return action == MotionEvent.ACTION_HOVER_ENTER || action == MotionEvent.ACTION_HOVER_EXIT || action == MotionEvent.ACTION_HOVER_MOVE
         }
 
-        fun obtainEvent(eventType: Int): AccessibilityEvent =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                AccessibilityEvent(eventType)
-            } else {
-                @Suppress("deprecation")
-                AccessibilityEvent.obtain(eventType)
-            }
-
-        fun obtainEvent(): AccessibilityEvent =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                AccessibilityEvent()
-            } else {
-                @Suppress("deprecation")
-                AccessibilityEvent.obtain()
-            }
     }
 }

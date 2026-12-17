@@ -17,11 +17,16 @@ import com.monoboard.app.latin.common.Constants.Separators
 import com.monoboard.app.latin.settings.Defaults
 import com.monoboard.app.latin.settings.Settings
 import com.monoboard.app.latin.utils.ToolbarKey.*
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.EnumMap
 import java.util.Locale
+
+// delays are on the main dispatcher: the delayed work updates views
+private val toolbarScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
 fun createToolbarKey(context: Context, key: ToolbarKey): ImageButton {
     val button = ImageButton(context, null, R.attr.suggestionWordStyle)
@@ -40,7 +45,7 @@ fun setToolbarButtonsActivatedStateOnPrefChange(buttonsGroup: ViewGroup, key: St
         && key?.startsWith(Settings.PREF_ONE_HANDED_MODE_PREFIX) == false)
         return
 
-    GlobalScope.launch {
+    toolbarScope.launch {
         delay(10) // need to wait until SettingsValues are reloaded
         buttonsGroup.forEach { if (it is ImageButton) setToolbarButtonActivatedState(it) }
     }
@@ -219,9 +224,10 @@ fun readCustomKeyCodes(prefs: SharedPreferences): EnumMap<ToolbarKey, Pair<Int?,
     val map = EnumMap<ToolbarKey, Pair<Int?, Int?>>(ToolbarKey::class.java)
     prefs.getString(Settings.PREF_TOOLBAR_CUSTOM_KEY_CODES, Defaults.PREF_TOOLBAR_CUSTOM_KEY_CODES)!!
         .split(";").forEach {
-            runCatching {
+            try {
                 val s = it.split(",")
                 map[ToolbarKey.valueOf(s[0])] = s[1].toIntOrNull() to s[2].toIntOrNull()
+            } catch (e: Exception) {
             }
         }
     return map

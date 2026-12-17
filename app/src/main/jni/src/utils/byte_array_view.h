@@ -49,6 +49,8 @@ class ReadOnlyByteArrayView {
         return ReadOnlyByteArrayView(mPtr + n, mSize - n);
     }
 
+    ReadOnlyByteArrayView(const ReadOnlyByteArrayView&) = default;
+
  private:
     DISALLOW_ASSIGNMENT_OPERATOR(ReadOnlyByteArrayView);
 

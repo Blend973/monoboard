@@ -5,6 +5,7 @@ import android.R.string.cancel
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.view.ViewGroup
@@ -30,8 +31,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -42,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,14 +66,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PlatformImeOptions
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
@@ -187,7 +188,11 @@ class EmojiSearchActivity : ComponentActivity() {
                             AndroidView({ emojiPageKeyboardView }, modifier = Modifier.wrapContentHeight().fillMaxWidth())
                         }
                         val focusRequester = remember { FocusRequester() }
-                        var text by remember { mutableStateOf(TextFieldValue(searchText, selection = TextRange(searchText.length))) }
+                        val textFieldState = rememberTextFieldState(searchText)
+                        val interactionSource = remember { MutableInteractionSource() }
+                        LaunchedEffect(textFieldState) {
+                            snapshotFlow { textFieldState.text }.collect { search(it.toString()) }
+                        }
                         val textFieldColors = TextFieldDefaults.colors().copy(
                             unfocusedContainerColor = Color(colors.get(ColorType.EMOJI_SEARCH_BACKGROUND)),
                             unfocusedTextColor = Color(colors.get(ColorType.EMOJI_SEARCH_TEXT)),
@@ -201,48 +206,43 @@ class EmojiSearchActivity : ComponentActivity() {
                             LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = fontFamily),
                         ) {
                             BasicTextField(
-                                value = text,
+                                state = textFieldState,
                                 modifier = Modifier.fillMaxWidth().heightIn(20.dp, 30.dp).focusRequester(focusRequester),
                                 textStyle = TextStyle(fontFamily = fontFamily, textDirection = TextDirection.Content, color = textFieldColors.unfocusedTextColor),
-                                onValueChange = {
-                                    text = it
-                                    search(it.text)
-                                },
                                 enabled = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done,
                                     hintLocales = hintLocales,
                                     platformImeOptions = PlatformImeOptions(encodePrivateImeOptions(PrivateImeOptions(heightPx)))),
-                                keyboardActions = KeyboardActions(onDone = {
-                                    if (Settings.getValues().mAutoCorrectEnabled) pressedKey = firstKey
-                                    finish()
-                                }),
-                                singleLine = true,
-                                cursorBrush = SolidColor(textFieldColors.cursorColor)
-                            ) {
-                                TextFieldDefaults.DecorationBox(
-                                    value = text.text,
+                                onKeyboardAction = object : KeyboardActionHandler {
+                                    override fun onKeyboardAction(performDefaultAction: () -> Unit) {
+                                        if (Settings.getValues().mAutoCorrectEnabled) pressedKey = firstKey
+                                        finish()
+                                    }
+                                },
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                interactionSource = interactionSource,
+                                cursorBrush = SolidColor(textFieldColors.cursorColor),
+                                decorator = TextFieldDefaults.decorator(
+                                    state = textFieldState,
+                                    enabled = true,
+                                    lineLimits = TextFieldLineLimits.SingleLine,
+                                    outputTransformation = null,
+                                    interactionSource = interactionSource,
                                     colors = textFieldColors,
-
                                     /**
                                      * This is the reason for not using [androidx.compose.material3.TextField],
                                      * which uses [TextFieldDefaults.contentPaddingWithoutLabel]
                                      */
                                     contentPadding = PaddingValues(2.dp),
-                                    visualTransformation = VisualTransformation.None,
-                                    innerTextField = it,
                                     placeholder = { Text(stringResource(R.string.search_field_placeholder), fontFamily = fontFamily) },
                                     leadingIcon = { SearchIcon() },
                                     trailingIcon = {
                                         IconButton(onClick = {
-                                            text = TextFieldValue()
-                                            search("")
+                                            textFieldState.setTextAndPlaceCursorAtEnd("")
                                         }) { CloseIcon(cancel) }
                                     },
-                                    singleLine = true,
-                                    enabled = true,
-                                    interactionSource = MutableInteractionSource(),
-                                )
-                            }
+                                ),
+                            )
                         }
                         LaunchedEffect(Unit) { focusRequester.requestFocus() }
                     }
@@ -286,10 +286,14 @@ class EmojiSearchActivity : ComponentActivity() {
 
     private fun init() {
         Log.d(TAG, "init start")
-        @Suppress("DEPRECATION")
-        screenHeight = windowManager.defaultDisplay.height
+        screenHeight = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            windowManager.currentWindowMetrics.bounds.height()
+        } else {
+            resources.displayMetrics.heightPixels
+        }
         Log.d(TAG, "screenHeight: $screenHeight")
-        hintLocales = LocaleList(DictionaryInfoUtils.getLocalesWithEmojiDicts(this).map { Locale(it.toLanguageTag()) })
+        hintLocales = LocaleList(DictionaryInfoUtils.getLocalesWithEmojiDicts(this)
+            .joinToString(",") { it.toLanguageTag() })
         val keyboardWidth = ResourceUtils.getKeyboardWidth(this, Settings.getValues())
         val layoutSet = KeyboardLayoutSet.Builder(this, null, null).setSubtype(RichInputMethodSubtype.emojiSubtype)
             .setKeyboardGeometry(keyboardWidth, EmojiLayoutParams(resources).emojiKeyboardHeight).build()

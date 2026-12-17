@@ -33,7 +33,6 @@ import com.monoboard.app.settings.WithSmallTitle
 import java.io.File
 import java.util.Locale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalResources
 import com.monoboard.app.latin.RichInputMethodManager
 import com.monoboard.app.latin.makedict.CombinedInputOutput
 import com.monoboard.app.latin.makedict.DictIO
@@ -97,7 +96,7 @@ fun NewDictionaryDialog(
                             selectedItem = locale,
                             onSelected = { locale = it },
                             items = locales
-                        ) { Text(it.localizedDisplayName(LocalResources.current)) }
+                        ) { Text(it.localizedDisplayName(LocalContext.current)) }
                     }
                     if (locale.script() != dictLocale.script()) {
                         // whatever, still allow it if the user wants

@@ -124,6 +124,8 @@ class TrieMap {
             return *this;
         }
 
+        TrieMapIterator(const TrieMapIterator&) = default;
+
      private:
         DISALLOW_DEFAULT_CONSTRUCTOR(TrieMapIterator);
         DISALLOW_ASSIGNMENT_OPERATOR(TrieMapIterator);
@@ -153,6 +155,8 @@ class TrieMap {
             return TrieMapIterator(nullptr, INVALID_INDEX);
         }
 
+        TrieMapRange(const TrieMapRange&) = default;
+
      private:
         DISALLOW_DEFAULT_CONSTRUCTOR(TrieMapRange);
         DISALLOW_ASSIGNMENT_OPERATOR(TrieMapRange);
@@ -167,7 +171,6 @@ class TrieMap {
     TrieMap();
     // Construct TrieMap using existing data in the memory region written by save().
     TrieMap(const ReadWriteByteArrayView buffer);
-    void dump(const int from = 0, const int to = 0) const;
 
     bool isNearSizeLimit() const {
         return mBuffer.isNearSizeLimit();

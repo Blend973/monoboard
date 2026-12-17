@@ -19,7 +19,6 @@ import com.monoboard.app.keyboard.KeyboardActionListener
 import com.monoboard.app.keyboard.KeyboardLayoutSet
 import com.monoboard.app.keyboard.KeyboardSwitcher
 import com.monoboard.app.keyboard.emoji.SupportedEmojis
-import com.monoboard.app.BuildConfig
 import com.monoboard.app.R
 import com.monoboard.app.latin.SystemBroadcastReceiver
 import com.monoboard.app.latin.common.splitOnWhitespace
@@ -89,7 +88,7 @@ fun AdvancedSettingsScreen(
         Settings.PREF_MORE_POPUP_KEYS,
         Settings.PREF_TIMESTAMP_FORMAT,
         SettingsWithoutKey.BACKUP_RESTORE,
-        if (BuildConfig.DEBUG || prefs.getBoolean(DebugSettings.PREF_SHOW_DEBUG_SETTINGS, Defaults.PREF_SHOW_DEBUG_SETTINGS))
+        if (prefs.getBoolean(DebugSettings.PREF_SHOW_DEBUG_SETTINGS, Defaults.PREF_SHOW_DEBUG_SETTINGS))
             SettingsWithoutKey.DEBUG_SETTINGS else null,
         R.string.settings_category_experimental,
         Settings.PREF_EMOJI_MAX_SDK,

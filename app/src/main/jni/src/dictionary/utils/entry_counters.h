@@ -40,6 +40,8 @@ class EntryCounts final {
         return mEntryCounts;
     }
 
+    EntryCounts(const EntryCounts&) = default;
+
  private:
     DISALLOW_ASSIGNMENT_OPERATOR(EntryCounts);
 

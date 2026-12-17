@@ -35,7 +35,7 @@ fun DebugScreen(
     val ctx = LocalContext.current
     val settings = createDebugSettings(ctx)
     val items = listOfNotNull(
-        if (!BuildConfig.DEBUG) DebugSettings.PREF_SHOW_DEBUG_SETTINGS else null,
+        DebugSettings.PREF_SHOW_DEBUG_SETTINGS,
         DebugSettings.PREF_DEBUG_MODE,
         DebugSettings.PREF_SHOW_SUGGESTION_INFOS,
         DebugSettings.PREF_FORCE_NON_DISTINCT_MULTITOUCH,

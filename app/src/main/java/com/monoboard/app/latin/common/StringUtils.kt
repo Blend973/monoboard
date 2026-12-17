@@ -270,7 +270,7 @@ val String.isSingleGrapheme: Boolean get() {
     if (isEmpty()) return false
     if (length == 1) return true
 
-    runCatching {
+    val result = runCatching<Boolean> {
         val iterator = localBreakIterator
         iterator.setText(this)
         iterator.next()
@@ -281,7 +281,7 @@ val String.isSingleGrapheme: Boolean get() {
         else singleEmojiRegex.matches(this) // single grapheme only if it's a single emoji
     }
     // got IllegalArgumentException: Invalid index on iterator.next()
-    return false
+    return result.getOrDefault(false)
 }
 
 val String.lastGrapheme: String get() {

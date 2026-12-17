@@ -130,9 +130,6 @@ class RichInputMethodManager private constructor() {
         val imiId = shortcuts.firstOrNull()?.imi?.id ?: return@launch
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             inputMethodService.switchInputMethod(imiId, shortcuts.first().subtype)
-        } else {
-            val token = inputMethodService.window.window?.attributes?.token ?: return@launch
-            @Suppress("Deprecation") imm.setInputMethodAndSubtype(token, imiId, shortcuts.first().subtype)
         }
     }
 

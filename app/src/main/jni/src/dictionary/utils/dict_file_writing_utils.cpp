@@ -21,6 +21,7 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <vector>
 
 #include "dictionary/header/header_policy.h"
 #include "dictionary/structure/backward/v402/ver4_dict_buffers.h"
@@ -82,9 +83,9 @@ template<class DictConstants, class DictBuffers, class DictBuffersPtr>
 /* static */ bool DictFileWritingUtils::flushBufferToFileWithSuffix(const char *const basePath,
         const char *const suffix, const BufferWithExtendableBuffer *const buffer) {
     const int filePathBufSize = FileUtils::getFilePathWithSuffixBufSize(basePath, suffix);
-    char filePath[filePathBufSize];
-    FileUtils::getFilePathWithSuffix(basePath, suffix, filePathBufSize, filePath);
-    return flushBufferToFile(filePath, buffer);
+    std::vector<char> filePath(filePathBufSize);
+    FileUtils::getFilePathWithSuffix(basePath, suffix, filePathBufSize, filePath.data());
+    return flushBufferToFile(filePath.data(), buffer);
 }
 
 /* static */ bool DictFileWritingUtils::writeBufferToFileTail(FILE *const file,

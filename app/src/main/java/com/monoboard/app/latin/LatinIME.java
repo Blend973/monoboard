@@ -101,6 +101,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 /**
  * Input method implementation for Qwerty'ish keyboard.
@@ -124,8 +125,6 @@ public class LatinIME extends InputMethodService implements
 
     final Settings mSettings;
     public final KeyboardActionListener mKeyboardActionListener;
-    private int mOriginalNavBarColor = 0;
-    private int mOriginalNavBarFlags = 0;
 
     // UIHandler is needed when creating InputLogic
     public final UIHandler mHandler = new UIHandler(this);
@@ -1006,7 +1005,6 @@ public class LatinIME extends InputMethodService implements
             if (mInputView != null && Settings.getValues().mIsFloatingKeyboard)
                 FloatingKeyboardUtils.setFloating(mInputView);
             setNavigationBarColor();
-            workaroundForHuaweiStatusBarIssue();
         }
     }
 
@@ -1748,53 +1746,33 @@ public class LatinIME extends InputMethodService implements
         p.println(mDictionaryFacilitator.dump(this));
     }
 
-    // slightly modified from Simple Keyboard: https://github.com/rkkr/simple-keyboard/blob/master/app/src/main/java/rkr/simplekeyboard/inputmethod/latin/LatinIME.java
-    @SuppressWarnings("deprecation")
+    // Navigation bar color itself can no longer be set on modern Android (edge-to-edge is
+    // enforced); only the light/dark appearance of the bar icons is still controllable.
+    // Slightly modified from Simple Keyboard:
+    // https://github.com/rkkr/simple-keyboard/blob/master/app/src/main/java/rkr/simplekeyboard/inputmethod/latin/LatinIME.java
     private void setNavigationBarColor() {
         final SettingsValues settingsValues = mSettings.getCurrent();
         if (!settingsValues.mCustomNavBarColor)
             return;
-        final int color = settingsValues.mColors.get(ColorType.NAVIGATION_BAR);
         final Window window = getWindow().getWindow();
         if (window == null)
             return;
-        mOriginalNavBarColor = window.getNavigationBarColor();
-        window.setNavigationBarColor(color);
-
-        final View view = window.getDecorView();
-        mOriginalNavBarFlags = view.getSystemUiVisibility();
-        if (ColorUtilKt.isBrightColor(color)) {
-            view.setSystemUiVisibility(mOriginalNavBarFlags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        } else {
-            view.setSystemUiVisibility(mOriginalNavBarFlags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        }
+        final int color = settingsValues.mColors.get(ColorType.NAVIGATION_BAR);
+        new WindowInsetsControllerCompat(window, window.getDecorView()).setSystemBarsAppearance(
+                ColorUtilKt.isBrightColor(color)
+                        ? WindowInsetsControllerCompat.APPEARANCE_LIGHT_NAVIGATION_BARS : 0,
+                WindowInsetsControllerCompat.APPEARANCE_LIGHT_NAVIGATION_BARS);
     }
 
-    @SuppressWarnings("deprecation")
     private void clearNavigationBarColor() {
         final SettingsValues settingsValues = mSettings.getCurrent();
         if (!settingsValues.mCustomNavBarColor)
             return;
         final Window window = getWindow().getWindow();
-        if (window == null) {
+        if (window == null)
             return;
-        }
-        window.setNavigationBarColor(mOriginalNavBarColor);
-
-        final View view = window.getDecorView();
-        view.setSystemUiVisibility(mOriginalNavBarFlags);
-    }
-
-    // On HUAWEI devices with Android 12: a white bar may appear in landscape mode (issue #231)
-    // We therefore need to make the color of the status bar transparent
-    private void workaroundForHuaweiStatusBarIssue() {
-        final Window window = getWindow().getWindow();
-        if (window == null) {
-            return;
-        }
-        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.S && Build.MANUFACTURER.equals("HUAWEI")) {
-            window.setStatusBarColor(Color.TRANSPARENT);
-        }
+        new WindowInsetsControllerCompat(window, window.getDecorView()).setSystemBarsAppearance(
+                0, WindowInsetsControllerCompat.APPEARANCE_LIGHT_NAVIGATION_BARS);
     }
 
     @SuppressLint("SwitchIntDef")

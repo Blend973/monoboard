@@ -55,6 +55,8 @@ class WordAttributes {
         return mIsPossiblyOffensive;
     }
 
+    WordAttributes(const WordAttributes&) = default;
+
  private:
     DISALLOW_ASSIGNMENT_OPERATOR(WordAttributes);
 

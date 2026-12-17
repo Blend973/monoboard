@@ -11,7 +11,6 @@ import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -106,18 +105,11 @@ fun Context.protectedPrefs(): SharedPreferences = getSharedPreferences("${packag
  * Starts from [Build.VERSION_CODES.S_V2], the returning context object has
  * became to IME context self since it ends up capable of updating its resources internally.
  */
-@Suppress("deprecation")
 fun Context.getDisplayContext(): Context {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2) {
-        // IME context sources is now managed by WindowProviderService from Android 12L.
-        return this
-    }
-    // An issue in Q that non-activity components Resources / DisplayMetrics in
-    // Context doesn't well updated when the IME window moving to external display.
-    // Currently we do a workaround is to create new display context directly and re-init
-    // keyboard layout with this context.
-    val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    return createDisplayContext(wm.defaultDisplay)
+    // IME context resources are managed by the system and updated internally on modern
+    // Android. The previous createDisplayContext(defaultDisplay) workaround for old
+    // versions used only deprecated APIs and has been removed.
+    return this
 }
 
 /** Override layout parameters to expand SoftInputWindow to the entire screen, See setInputView and SoftInputWindow.updateWidthHeight */

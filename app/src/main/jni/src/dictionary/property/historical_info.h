@@ -47,8 +47,10 @@ class HistoricalInfo {
         return mCount;
     }
 
- private:
     // Default copy constructor is used for using in std::vector.
+    HistoricalInfo(const HistoricalInfo&) = default;
+
+ private:
     DISALLOW_ASSIGNMENT_OPERATOR(HistoricalInfo);
 
     const int mTimestamp;

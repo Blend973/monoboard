@@ -25,6 +25,7 @@ object SubtypeLocaleUtils {
     @Volatile
     private var initialized = false
     private lateinit var resources: Resources
+    private lateinit var context: Context
 
     // Keyboard layout to its display name map.
     private val keyboardLayoutToDisplayName = HashMap<String, String>()
@@ -44,6 +45,7 @@ object SubtypeLocaleUtils {
 
     private fun initLocked(context: Context) {
         resources = context.resources
+        this.context = context
 
         // todo: layout names are currently translatable in subtype_no_language_* but not the default names
         //  just remove the separate "alphabet (<layout>)" strings and have a single "alphabet (%s)"?
@@ -86,7 +88,7 @@ object SubtypeLocaleUtils {
             // "No language" subtype should be displayed in system locale.
             return resources.getString(R.string.subtype_no_language)
         }
-        val displayName = locale.localizedDisplayName(resources, displayLocale)
+        val displayName = locale.localizedDisplayName(context, displayLocale)
         return StringUtils.capitalizeFirstCodePoint(displayName, displayLocale)
     }
 
@@ -114,7 +116,7 @@ object SubtypeLocaleUtils {
         if (layoutName != null && LayoutUtilsCustom.isCustomLayout(layoutName)) {
             return resources.getString(
                 R.string.subtype_with_layout_generic,
-                locale().localizedDisplayName(resources, displayLocale),
+                locale().localizedDisplayName(context, displayLocale),
                 LayoutUtilsCustom.getDisplayName(layoutName)
             )
         }
@@ -123,7 +125,7 @@ object SubtypeLocaleUtils {
             && SubtypeSettings.getResourceSubtypesForLocale(locale()).none { it.mainLayoutName() == layoutName }) {
             return resources.getString(
                 R.string.subtype_with_layout_generic,
-                locale().localizedDisplayName(resources, displayLocale),
+                locale().localizedDisplayName(context, displayLocale),
                 keyboardLayoutToDisplayName[layoutName]
             )
         }
@@ -135,8 +137,8 @@ object SubtypeLocaleUtils {
 
         val name = runCatching {
             if (displayLocale == null) resources.getString(nameResId, replacementString)
-            else runInLocale(resources, displayLocale) { resources.getString(nameResId, replacementString) }
-        }.getOrNull() ?: locale().localizedDisplayName(resources, displayLocale)
+            else runInLocale(context, displayLocale) { it.getString(nameResId, replacementString) }
+        }.getOrNull() ?: locale().localizedDisplayName(context, displayLocale)
         val displayName = StringUtils.capitalizeFirstCodePoint(name, actualDisplayLocale)
         if (displayLocale == null && !containsExtraValueKey(ExtraValue.IS_ADDITIONAL_SUBTYPE))
             resourceSubtypeDisplayNameCache[hashCode()] = displayName

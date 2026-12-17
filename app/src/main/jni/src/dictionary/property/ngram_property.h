@@ -48,8 +48,10 @@ class NgramProperty {
         return mHistoricalInfo;
     }
 
- private:
     // Default copy constructor is used for using in std::vector.
+    NgramProperty(const NgramProperty&) = default;
+
+ private:
     DISALLOW_DEFAULT_CONSTRUCTOR(NgramProperty);
     DISALLOW_ASSIGNMENT_OPERATOR(NgramProperty);
 

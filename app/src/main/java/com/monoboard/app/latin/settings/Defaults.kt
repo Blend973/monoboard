@@ -8,7 +8,6 @@ import android.util.TypedValue
 import android.view.Gravity
 import com.monoboard.app.keyboard.KeyboardActionListener
 import com.monoboard.app.keyboard.KeyboardTheme
-import com.monoboard.app.BuildConfig
 import com.monoboard.app.latin.utils.LayoutType
 import com.monoboard.app.latin.utils.POPUP_KEYS_LABEL_DEFAULT
 import com.monoboard.app.latin.utils.POPUP_KEYS_ORDER_DEFAULT
@@ -182,7 +181,7 @@ object Defaults {
     const val PREF_RECENT_EMOJIS = ""
     const val PREF_LAST_SHOWN_EMOJI_CATEGORY_PAGE_ID = 0
     const val PREF_SHOW_DEBUG_SETTINGS = false
-    val PREF_DEBUG_MODE = BuildConfig.DEBUG
+    val PREF_DEBUG_MODE = false
     const val PREF_SHOW_SUGGESTION_INFOS = false
     const val PREF_FORCE_NON_DISTINCT_MULTITOUCH = false
     const val PREF_SLIDING_KEY_INPUT_PREVIEW = true

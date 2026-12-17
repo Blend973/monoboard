@@ -111,28 +111,8 @@ AK_FORCE_INLINE static int intArrayToCharArray(const int *const source, const in
 #define AKLOGI(fmt, ...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, fmt, ##__VA_ARGS__)
 #endif // defined(HOST_TOOL)
 
-#define DUMP_SUGGESTION(words, frequencies, index, score) \
-        do { dumpWordInfo(words, frequencies, index, score); } while (0)
-#define DUMP_WORD(word, length) do { dumpWord(word, length); } while (0)
 #define INTS_TO_CHARS(input, length, output, outlength) do { \
         intArrayToCharArray(input, length, output, outlength); } while (0)
-
-static inline void dumpWordInfo(const int *word, const int length, const int rank,
-        const int probability) {
-    static char charBuf[50];
-    const int N = intArrayToCharArray(word, length, charBuf, NELEMS(charBuf));
-    if (N > 0) {
-        AKLOGI("%2d [ %s ] (%d)", rank, charBuf, probability);
-    }
-}
-
-static AK_FORCE_INLINE void dumpWord(const int *word, const int length) {
-    static char charBuf[50];
-    const int N = intArrayToCharArray(word, length, charBuf, NELEMS(charBuf));
-    if (N > 1) {
-        AKLOGI("[ %s ]", charBuf);
-    }
-}
 
 #ifndef __ANDROID__
 #include <cassert>
@@ -166,8 +146,6 @@ static inline void showStackTrace() {
 #else // defined(FLAG_DO_PROFILE) || defined(FLAG_DBG)
 #define AKLOGE(fmt, ...)
 #define AKLOGI(fmt, ...)
-#define DUMP_SUGGESTION(words, frequencies, index, score)
-#define DUMP_WORD(word, length)
 #undef DO_ASSERT_TEST
 #define ASSERT(success)
 #define SHOW_STACK_TRACE
@@ -177,11 +155,9 @@ static inline void showStackTrace() {
 #ifdef FLAG_DBG
 #define DEBUG_DICT true
 #define DEBUG_DICT_FULL false
-#define DEBUG_EDIT_DISTANCE false
 #define DEBUG_NODE DEBUG_DICT_FULL
 #define DEBUG_TRACE DEBUG_DICT_FULL
 #define DEBUG_PROXIMITY_INFO false
-#define DEBUG_PROXIMITY_CHARS false
 #define DEBUG_CORRECTION false
 #define DEBUG_CORRECTION_FREQ false
 #define DEBUG_SAMPLING_POINTS false
@@ -201,11 +177,9 @@ static inline void showStackTrace() {
 
 #define DEBUG_DICT false
 #define DEBUG_DICT_FULL false
-#define DEBUG_EDIT_DISTANCE false
 #define DEBUG_NODE false
 #define DEBUG_TRACE false
 #define DEBUG_PROXIMITY_INFO false
-#define DEBUG_PROXIMITY_CHARS false
 #define DEBUG_CORRECTION false
 #define DEBUG_CORRECTION_FREQ false
 #define DEBUG_SAMPLING_POINTS false

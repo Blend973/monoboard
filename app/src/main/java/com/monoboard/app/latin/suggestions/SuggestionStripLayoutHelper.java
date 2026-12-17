@@ -357,25 +357,18 @@ final class SuggestionStripLayoutHelper {
 
         final int countInStrip = mSuggestionsCountInStrip;
         mMoreSuggestionsAvailable = (wordCountToShow > countInStrip);
-        @SuppressWarnings("unused")
-        int x = 0;
         for (int positionInStrip = 0; positionInStrip < countInStrip; positionInStrip++) {
             if (positionInStrip != 0) {
                 final View divider = mDividerViews.get(positionInStrip);
                 // Add divider if this isn't the left most suggestion in suggestions strip.
                 addDivider(stripView, divider);
-                x += divider.getMeasuredWidth();
             }
 
             final int width = getSuggestionWidth(positionInStrip, stripWidth);
             final TextView wordView = layoutWord(context, positionInStrip, width);
             stripView.addView(wordView);
             setLayoutWeight(wordView, getSuggestionWeight(positionInStrip), ViewGroup.LayoutParams.MATCH_PARENT);
-            x += wordView.getMeasuredWidth();
 
-            if (SuggestionStripView.DEBUG_SUGGESTIONS) {
-                layoutDebugInfo(positionInStrip, placerView, (int) stripView.getX() + x);
-            }
         }
         return startIndexOfMoreSuggestions;
     }

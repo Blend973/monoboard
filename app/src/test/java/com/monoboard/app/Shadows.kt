@@ -20,7 +20,6 @@ import android.view.inputmethod.InputMethodSubtype
 import androidx.core.app.LocaleManagerCompat
 import androidx.core.os.LocaleListCompat
 import com.android.inputmethod.latin.utils.BinaryDictionaryUtils
-import com.monoboard.app.BuildConfig
 import com.monoboard.app.latin.DictionaryFacilitatorImpl
 import com.monoboard.app.latin.common.StringUtils
 import org.robolectric.annotation.Implementation
@@ -40,9 +39,7 @@ object ShadowLocaleManagerCompat {
 class ShadowInputMethodManager2 : ShadowInputMethodManager() {
     @Implementation
     override fun getInputMethodList() = listOf(
-        if (BuildConfig.BUILD_TYPE == "debug" || BuildConfig.BUILD_TYPE == "debugNoMinify")
-            InputMethodInfo("com.monoboard.app.debug", "LatinIME", "Monoboard debug", null)
-        else InputMethodInfo("com.monoboard.app", "LatinIME", "Monoboard", null),
+        InputMethodInfo("com.monoboard.app", "LatinIME", "Monoboard", null)
     )
     @Implementation
     fun getShortcutInputMethodsAndSubtypes() = emptyMap<InputMethodInfo, List<InputMethodSubtype>>()

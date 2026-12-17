@@ -24,6 +24,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <vector>
 
 namespace latinime {
 
@@ -72,10 +73,10 @@ namespace latinime {
             continue;
         }
         const int filePathBufSize = getFilePathBufSize(dirPath, dirent->d_name);
-        char filePath[filePathBufSize];
-        getFilePath(dirPath, dirent->d_name, filePathBufSize, filePath);
-        if (remove(filePath) != 0) {
-            AKLOGE("Cannot remove file %s.", filePath);
+        std::vector<char> filePath(filePathBufSize);
+        getFilePath(dirPath, dirent->d_name, filePathBufSize, filePath.data());
+        if (remove(filePath.data()) != 0) {
+            AKLOGE("Cannot remove file %s.", filePath.data());
             closedir(dir);
             return false;
         }
@@ -156,9 +157,9 @@ namespace latinime {
 /* static */ void FileUtils::getBasename(const char *const filePath,
         const int outNameBufSize, char *const outName) {
     const int filePathBufSize = strlen(filePath) + 1 /* terminator */;
-    char filePathBuf[filePathBufSize];
-    snprintf(filePathBuf, filePathBufSize, "%s", filePath);
-    const char *const baseName = basename(filePathBuf);
+    std::vector<char> filePathBuf(filePathBufSize);
+    snprintf(filePathBuf.data(), filePathBufSize, "%s", filePath);
+    const char *const baseName = basename(filePathBuf.data());
     const int baseNameLength = strlen(baseName);
     if (baseNameLength >= outNameBufSize) {
         AKLOGE("outNameBufSize is too small. filePath: %s, outNameBufSize: %d",

@@ -49,6 +49,9 @@ class BinaryDictionaryShortcutIterator {
                 outIsWhitelist, &mHasNextShortcutTarget, &mPos);
     }
 
+    // Copying is disabled; instances are moved instead (see the move constructor above).
+    BinaryDictionaryShortcutIterator(const BinaryDictionaryShortcutIterator&) = delete;
+
  private:
     DISALLOW_DEFAULT_CONSTRUCTOR(BinaryDictionaryShortcutIterator);
     DISALLOW_ASSIGNMENT_OPERATOR(BinaryDictionaryShortcutIterator);

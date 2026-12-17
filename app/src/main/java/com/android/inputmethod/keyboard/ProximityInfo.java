@@ -47,9 +47,8 @@ public class ProximityInfo {
     @NonNull
     private final List<Key> mSortedKeys;
     @NonNull
-    private final List<Key>[] mGridNeighbors;
+    private final List<List<Key>> mGridNeighbors;
 
-    @SuppressWarnings("unchecked")
     public ProximityInfo(final int gridWidth, final int gridHeight, final int minWidth, final int height,
             final int mostCommonKeyWidth, final int mostCommonKeyHeight,
             @NonNull final List<Key> sortedKeys,
@@ -64,7 +63,7 @@ public class ProximityInfo {
         mMostCommonKeyHeight = mostCommonKeyHeight;
         mMostCommonKeyWidth = mostCommonKeyWidth;
         mSortedKeys = sortedKeys;
-        mGridNeighbors = new List[mGridSize];
+        mGridNeighbors = new ArrayList<>(Collections.nCopies(mGridSize, EMPTY_KEY_LIST));
         if (minWidth == 0 || height == 0) {
             // No proximity required. Keyboard might be popup keys keyboard.
             return;
@@ -111,7 +110,7 @@ public class ProximityInfo {
         final int[] proximityCharsArray = new int[mGridSize * MAX_PROXIMITY_CHARS_SIZE];
         Arrays.fill(proximityCharsArray, Constants.NOT_A_CODE);
         for (int i = 0; i < mGridSize; ++i) {
-            final List<Key> neighborKeys = mGridNeighbors[i];
+            final List<Key> neighborKeys = mGridNeighbors.get(i);
             final int proximityCharsLength = neighborKeys.size();
             int infoIndex = i * MAX_PROXIMITY_CHARS_SIZE;
             for (int j = 0; j < proximityCharsLength; ++j) {
@@ -238,7 +237,7 @@ public class ProximityInfo {
 
     private void computeNearestNeighbors() {
         final int keyCount = mSortedKeys.size();
-        final int gridSize = mGridNeighbors.length;
+        final int gridSize = mGridNeighbors.size();
         final int threshold = (int) (mMostCommonKeyWidth * SEARCH_DISTANCE);
         final int thresholdSquared = threshold * threshold;
         // Round-up so we don't have any pixels outside the grid
@@ -356,7 +355,7 @@ y |---+---+---+---+-v-+-|-+---+---+---+---+---|          | thresholdBase and get
             for (int index = indexStart; index < indexEnd; index++) {
                 neighbors.add(neighborsFlatBuffer[index]);
             }
-            mGridNeighbors[i] = Collections.unmodifiableList(neighbors);
+            mGridNeighbors.set(i, Collections.unmodifiableList(neighbors));
         }
     }
 
@@ -391,7 +390,7 @@ y |---+---+---+---+-v-+-|-+---+---+---+---+---|          | thresholdBase and get
         if (x >= 0 && x < mKeyboardMinWidth && y >= 0 && y < mKeyboardHeight) {
             int index = (y / mCellHeight) * mGridWidth + (x / mCellWidth);
             if (index < mGridSize) {
-                return mGridNeighbors[index];
+                return mGridNeighbors.get(index);
             }
         }
         return EMPTY_KEY_LIST;

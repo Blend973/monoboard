@@ -8,11 +8,9 @@ import com.monoboard.app.latin.common.Constants.Separators
 import com.monoboard.app.latin.common.Constants.Subtype.ExtraValue
 import com.monoboard.app.latin.common.Constants.Subtype.ExtraValue.KEYBOARD_LAYOUT_SET
 import com.monoboard.app.latin.common.LocaleUtils.constructLocale
-import com.monoboard.app.latin.define.DebugFlags
 import com.monoboard.app.latin.settings.Defaults.default
 import com.monoboard.app.latin.utils.LayoutType
 import com.monoboard.app.latin.utils.LayoutType.Companion.toExtraValue
-import com.monoboard.app.latin.utils.Log
 import com.monoboard.app.latin.utils.POPUP_KEYS_ORDER_DEFAULT
 import com.monoboard.app.latin.utils.ScriptUtils
 import com.monoboard.app.latin.utils.ScriptUtils.script
@@ -96,13 +94,6 @@ data class SettingsSubtype(val locale: Locale, val extraValues: String) {
         /** Creates a SettingsSubtype from the given InputMethodSubtype.
          *  Will strip some extra values that are set when creating the InputMethodSubtype from SettingsSubtype */
         fun InputMethodSubtype.toSettingsSubtype(): SettingsSubtype {
-            if (DebugFlags.DEBUG_ENABLED && locale().toLanguageTag() == "und") {
-                @Suppress("deprecation") // it's debug logging, better get all information
-                (Log.e(
-                    SettingsSubtype::class.simpleName,
-                    "unknown language, should not happen ${locale}, $languageTag, $extraValue, ${hashCode()}, $nameResId"
-                ))
-            }
             val filteredExtraValue = extraValue.split(",").filterNot {
                 it.isBlank()
                         || it == ExtraValue.ASCII_CAPABLE

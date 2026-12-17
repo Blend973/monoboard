@@ -74,10 +74,31 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         }
     }
 
-    // map to store static objects that should be unique for each DrawingProxy (i.e. MainKeyboardView as of now)
-    // this is a workaround, so we can have a MainKeyboardView in emoji and clipboard views too
+    // Per-DrawingProxy state, so we can have a MainKeyboardView in emoji and clipboard views too
     // but it will not allow two simultaneously displayed MainKeyboardViews
-    private static final WeakHashMap<DrawingProxy, Object[]> sProxyMap = new WeakHashMap<>(4);
+    private static final class ProxyState {
+        final PointerTrackerParams params;
+        final GestureStrokeRecognitionParams gestureStrokeRecognitionParams;
+        final GestureStrokeDrawingParams gestureStrokeDrawingParams;
+        final TypingTimeRecorder typingTimeRecorder;
+        final TimerProxy timerProxy;
+        final ArrayList<PointerTracker> trackers;
+
+        ProxyState(final PointerTrackerParams params,
+                final GestureStrokeRecognitionParams gestureStrokeRecognitionParams,
+                final GestureStrokeDrawingParams gestureStrokeDrawingParams,
+                final TypingTimeRecorder typingTimeRecorder, final TimerProxy timerProxy,
+                final ArrayList<PointerTracker> trackers) {
+            this.params = params;
+            this.gestureStrokeRecognitionParams = gestureStrokeRecognitionParams;
+            this.gestureStrokeDrawingParams = gestureStrokeDrawingParams;
+            this.typingTimeRecorder = typingTimeRecorder;
+            this.timerProxy = timerProxy;
+            this.trackers = trackers;
+        }
+    }
+
+    private static final WeakHashMap<DrawingProxy, ProxyState> sProxyMap = new WeakHashMap<>(4);
 
     // called when creating a new InputView
     // not sure why this is necessary... maybe misunderstanding regarding WeakHashMap?
@@ -87,14 +108,13 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
 
     public static void switchTo(DrawingProxy drawingProxy) {
         sDrawingProxy = drawingProxy;
-        final Object[] thatArray = sProxyMap.get(drawingProxy); // if it's null, the view we're switching to should not exist
-        sParams = (PointerTrackerParams) thatArray[0];
-        sGestureStrokeRecognitionParams = (GestureStrokeRecognitionParams) thatArray[1];
-        sGestureStrokeDrawingParams = (GestureStrokeDrawingParams) thatArray[2];
-        sTypingTimeRecorder = (TypingTimeRecorder) thatArray[3];
-        sTimerProxy = (TimerProxy) thatArray[4];
-        //noinspection unchecked
-        sTrackers = (ArrayList<PointerTracker>) thatArray[5];
+        final ProxyState state = sProxyMap.get(drawingProxy); // if it's null, the view we're switching to should not exist
+        sParams = state.params;
+        sGestureStrokeRecognitionParams = state.gestureStrokeRecognitionParams;
+        sGestureStrokeDrawingParams = state.gestureStrokeDrawingParams;
+        sTypingTimeRecorder = state.typingTimeRecorder;
+        sTimerProxy = state.timerProxy;
+        sTrackers = state.trackers;
     }
 
     private static final GestureEnabler sGestureEnabler = new GestureEnabler();
@@ -195,14 +215,8 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         sDrawingProxy = drawingProxy;
         sTrackers = new ArrayList<>();
 
-        sProxyMap.put(drawingProxy, new Object[] {
-                sParams,
-                sGestureStrokeRecognitionParams,
-                sGestureStrokeDrawingParams,
-                sTypingTimeRecorder,
-                sTimerProxy,
-                sTrackers
-        });
+        sProxyMap.put(drawingProxy, new ProxyState(sParams, sGestureStrokeRecognitionParams,
+                sGestureStrokeDrawingParams, sTypingTimeRecorder, sTimerProxy, sTrackers));
     }
 
     // Note that this method is called from a non-UI thread.

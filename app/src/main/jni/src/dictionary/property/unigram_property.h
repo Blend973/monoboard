@@ -121,8 +121,10 @@ class UnigramProperty {
         return mShortcuts;
     }
 
- private:
     // Default copy constructor is used for using as a return value.
+    UnigramProperty(const UnigramProperty&) = default;
+
+ private:
     DISALLOW_ASSIGNMENT_OPERATOR(UnigramProperty);
 
     const bool mRepresentsBeginningOfSentence;

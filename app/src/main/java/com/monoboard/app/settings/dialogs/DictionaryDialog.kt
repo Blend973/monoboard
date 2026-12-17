@@ -41,7 +41,6 @@ import com.monoboard.app.settings.screens.getUserAndInternalDictionaries
 import java.io.File
 import java.util.Locale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalResources
 import com.monoboard.app.dictionarypack.DictionaryPackConstants
 import com.monoboard.app.latin.utils.IntentUtils
 
@@ -60,7 +59,7 @@ fun DictionaryDialog(
         onConfirmed = {},
         confirmButtonText = null,
         cancelButtonText = stringResource(R.string.dialog_close),
-        title = { Text(locale.localizedDisplayName(LocalResources.current)) },
+        title = { Text(locale.localizedDisplayName(LocalContext.current)) },
         content = {
             Column {
                 if (hasInternal) {

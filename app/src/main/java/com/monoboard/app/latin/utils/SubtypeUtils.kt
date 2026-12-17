@@ -18,11 +18,7 @@ import com.monoboard.app.latin.utils.SubtypeSettings.isEnabled
 import org.xmlpull.v1.XmlPullParser
 import java.util.Locale
 
-fun InputMethodSubtype.locale(): Locale {
-    if (languageTag.isNotEmpty())
-        return languageTag.constructLocale()
-    @Suppress("deprecation") return locale.constructLocale()
-}
+fun InputMethodSubtype.locale(): Locale = languageTag.constructLocale()
 
 fun InputMethodSubtype.mainLayoutName(): String? {
     val map = LayoutType.getLayoutMap(getExtraValueOf(KEYBOARD_LAYOUT_SET) ?: "")

@@ -33,16 +33,16 @@ static jboolean latinime_BinaryDictionaryUtils_createEmptyDictFile(JNIEnv *env, 
         jstring filePath, jlong dictVersion, jstring locale, jobjectArray attributeKeyStringArray,
         jobjectArray attributeValueStringArray) {
     const jsize filePathUtf8Length = env->GetStringUTFLength(filePath);
-    char filePathChars[filePathUtf8Length + 1];
-    env->GetStringUTFRegion(filePath, 0, env->GetStringLength(filePath), filePathChars);
+    std::vector<char> filePathChars(filePathUtf8Length + 1);
+    env->GetStringUTFRegion(filePath, 0, env->GetStringLength(filePath), filePathChars.data());
     filePathChars[filePathUtf8Length] = '\0';
 
     const jsize localeUtf8Length = env->GetStringUTFLength(locale);
-    char localeChars[localeUtf8Length + 1];
-    env->GetStringUTFRegion(locale, 0, env->GetStringLength(locale), localeChars);
+    std::vector<char> localeChars(localeUtf8Length + 1);
+    env->GetStringUTFRegion(locale, 0, env->GetStringLength(locale), localeChars.data());
     localeChars[localeUtf8Length] = '\0';
     std::vector<int> localeCodePoints;
-    HeaderReadWriteUtils::insertCharactersIntoVector(localeChars, &localeCodePoints);
+    HeaderReadWriteUtils::insertCharactersIntoVector(localeChars.data(), &localeCodePoints);
 
     const int keyCount = env->GetArrayLength(attributeKeyStringArray);
     const int valueCount = env->GetArrayLength(attributeValueStringArray);
@@ -52,7 +52,7 @@ static jboolean latinime_BinaryDictionaryUtils_createEmptyDictFile(JNIEnv *env, 
     DictionaryHeaderStructurePolicy::AttributeMap attributeMap =
             JniDataUtils::constructAttributeMap(env, attributeKeyStringArray,
                     attributeValueStringArray);
-    return DictFileWritingUtils::createEmptyDictFile(filePathChars, static_cast<int>(dictVersion),
+    return DictFileWritingUtils::createEmptyDictFile(filePathChars.data(), static_cast<int>(dictVersion),
             localeCodePoints, &attributeMap);
 }
 
@@ -60,12 +60,12 @@ static jfloat latinime_BinaryDictionaryUtils_calcNormalizedScore(JNIEnv *env, jc
         jintArray before, jintArray after, jint score) {
     jsize beforeLength = env->GetArrayLength(before);
     jsize afterLength = env->GetArrayLength(after);
-    int beforeCodePoints[beforeLength];
-    int afterCodePoints[afterLength];
-    env->GetIntArrayRegion(before, 0, beforeLength, beforeCodePoints);
-    env->GetIntArrayRegion(after, 0, afterLength, afterCodePoints);
-    return AutocorrectionThresholdUtils::calcNormalizedScore(beforeCodePoints, beforeLength,
-            afterCodePoints, afterLength, score);
+    std::vector<int> beforeCodePoints(beforeLength);
+    std::vector<int> afterCodePoints(afterLength);
+    env->GetIntArrayRegion(before, 0, beforeLength, beforeCodePoints.data());
+    env->GetIntArrayRegion(after, 0, afterLength, afterCodePoints.data());
+    return AutocorrectionThresholdUtils::calcNormalizedScore(beforeCodePoints.data(), beforeLength,
+            afterCodePoints.data(), afterLength, score);
 }
 
 static int latinime_BinaryDictionaryUtils_setCurrentTimeForTest(JNIEnv *env, jclass clazz,

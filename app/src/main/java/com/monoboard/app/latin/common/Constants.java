@@ -9,7 +9,6 @@ package com.monoboard.app.latin.common;
 import androidx.annotation.NonNull;
 
 import com.monoboard.app.keyboard.internal.keyboard_parser.floris.KeyCode;
-import com.monoboard.app.BuildConfig;
 
 public final class Constants {
 
@@ -152,7 +151,7 @@ public final class Constants {
     // Key events coming any faster than this are long-presses.
     public static final int LONG_PRESS_MILLISECONDS = 200;
     // TODO: Set this value appropriately.
-    public static final int GET_SUGGESTED_WORDS_TIMEOUT = BuildConfig.DEBUG ? 500 : 200; // debug build is slow, and timeout is annoying for testing
+    public static final int GET_SUGGESTED_WORDS_TIMEOUT = 200;
     // How many continuous deletes at which to start deleting at a higher speed.
     public static final int DELETE_ACCELERATE_AT = 20;
 

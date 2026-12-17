@@ -60,11 +60,11 @@ import kotlin.math.min
 import androidx.core.view.isGone
 import com.monoboard.app.latin.utils.onClickToolbarKey
 import com.monoboard.app.latin.utils.onLongClickToolbarKey
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @SuppressLint("InflateParams")
 class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int) :
@@ -85,6 +85,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     private val wordViews = ArrayList<TextView>()
     private val debugInfoViews = ArrayList<TextView>()
     private val dividerViews = ArrayList<View>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     init {
         val inflater = LayoutInflater.from(context)
@@ -281,7 +282,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         setToolbarButtonsActivatedStateOnPrefChange(pinnedKeys, key)
         setToolbarButtonsActivatedStateOnPrefChange(toolbar, key)
         if (key == Settings.PREF_ALWAYS_INCOGNITO_MODE)
-            GlobalScope.launch { delay(10); withContext(Dispatchers.Main) { updateKeys() } }
+            scope.launch { delay(10); updateKeys() }
     }
 
     override fun onVisibilityChanged(view: View, visibility: Int) {
