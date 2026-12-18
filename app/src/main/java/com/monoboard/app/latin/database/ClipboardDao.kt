@@ -157,22 +157,26 @@ class ClipboardDao private constructor(private val db: Database) {
 
     fun sort() = cache.sort()
 
-    fun togglePinned(id: Long) = synchronized(this) {
-        val entry = cache.first { it.id == id }
-        entry.isPinned = !entry.isPinned
-        entry.timeStamp = System.currentTimeMillis()
-        if (listener != null) {
-            val oldPos = cache.indexOf(entry)
-            cache.sort()
-            val newPos = cache.indexOf(entry)
-            listener?.onClipMoved(oldPos, newPos)
-        } else {
-            cache.sort()
+    // the caller handles adapter notification, as multiple entries may move at once
+    fun setPinned(ids: Set<Long>, pinned: Boolean) = synchronized(this) {
+        val timestamp = System.currentTimeMillis()
+        val entries = cache.filter { it.id in ids && it.isPinned != pinned }
+        if (entries.isEmpty()) return@synchronized
+        entries.forEach {
+            it.isPinned = pinned
+            it.timeStamp = timestamp
         }
+        cache.sort()
         val cv = ContentValues(2)
-        cv.put(COLUMN_PINNED, entry.isPinned)
-        cv.put(COLUMN_TIMESTAMP, entry.timeStamp)
-        db.writableDatabase.update(TABLE, cv, "$COLUMN_ID = ${entry.id}", null)
+        cv.put(COLUMN_PINNED, pinned)
+        cv.put(COLUMN_TIMESTAMP, timestamp)
+        db.writableDatabase.update(TABLE, cv,
+            "$COLUMN_ID IN (${entries.joinToString(",") { it.id.toString() }})", null)
+    }
+
+    // the caller handles adapter notification, as multiple entries may be removed at once
+    fun deleteClips(ids: Set<Long>) = synchronized(this) {
+        delete(cache.filter { it.id in ids })
     }
 
     // RecyclerView initiates this, so we don't call listener (or we'll get an IndexOutOfRangeException from RecyclerView)

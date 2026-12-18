@@ -140,8 +140,12 @@ class ClipboardHistoryManager(
         }
     }
 
-    fun toggleClipPinned(id: Long) {
-        clipboardDao?.togglePinned(id)
+    fun setPinned(ids: Set<Long>, pinned: Boolean) {
+        clipboardDao?.setPinned(ids, pinned)
+    }
+
+    fun deleteClips(ids: Set<Long>) {
+        clipboardDao?.deleteClips(ids)
     }
 
     fun clearHistory() {

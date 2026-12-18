@@ -5,13 +5,16 @@ package com.monoboard.app.keyboard.clipboard
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.monoboard.app.keyboard.KeyboardActionListener
 import com.monoboard.app.keyboard.KeyboardElement
@@ -22,6 +25,7 @@ import com.monoboard.app.keyboard.MainKeyboardView
 import com.monoboard.app.keyboard.PointerTracker
 import com.monoboard.app.keyboard.internal.KeyDrawParams
 import com.monoboard.app.keyboard.internal.KeyVisualAttributes
+import com.monoboard.app.keyboard.internal.KeyboardIconsSet
 import com.monoboard.app.keyboard.internal.keyboard_parser.floris.KeyCode
 import com.monoboard.app.latin.ClipboardHistoryManager
 import com.monoboard.app.R
@@ -54,6 +58,8 @@ class ClipboardHistoryView @JvmOverloads constructor(
     private lateinit var clipboardRecyclerView: ClipboardHistoryRecyclerView
     private lateinit var placeholderView: TextView
     private val toolbarKeys = mutableListOf<ImageButton>()
+    private val selectionActionKeys = mutableListOf<ImageButton>()
+    private lateinit var pinActionKey: ImageButton
     private lateinit var clipboardAdapter: ClipboardAdapter
 
     lateinit var keyboardActionListener: KeyboardActionListener
@@ -89,6 +95,9 @@ class ClipboardHistoryView @JvmOverloads constructor(
         clipboardAdapter = ClipboardAdapter(clipboardLayoutParams, this).apply {
             itemBackgroundId = keyBackgroundId
             pinnedIconResId = pinIconId
+            selectionListener = object : ClipboardAdapter.SelectionListener {
+                override fun onSelectionChanged() = updateSelectionActions()
+            }
         }
         placeholderView = findViewById(R.id.clipboard_empty_view)
         clipboardRecyclerView = findViewById<ClipboardHistoryRecyclerView>(R.id.clipboard_list).apply {
@@ -97,6 +106,20 @@ class ClipboardHistoryView @JvmOverloads constructor(
             clipboardLayoutParams.setListProperties(this)
             placeholderView = this@ClipboardHistoryView.placeholderView
         }
+        pinActionKey = createSelectionActionKey(
+            ContextCompat.getDrawable(context, pinIconId),
+            R.string.clipboard_pin_selected
+        ) { pinSelectedClips() }
+        selectionActionKeys.add(pinActionKey)
+        selectionActionKeys.add(createSelectionActionKey(
+            KeyboardIconsSet.instance.getNewDrawable(KeyboardIconsSet.NAME_BIN, context),
+            R.string.clipboard_delete_selected
+        ) { deleteSelectedClips() })
+        selectionActionKeys.add(createSelectionActionKey(
+            KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.CLOSE_HISTORY.name.lowercase(), context),
+            R.string.clipboard_cancel_selection
+        ) { clipboardAdapter.exitSelectionMode() })
+
         val clipboardStrip = KeyboardSwitcher.getInstance().clipboardStrip
         toolbarKeys.forEach {
             clipboardStrip.addView(it)
@@ -105,6 +128,49 @@ class ClipboardHistoryView @JvmOverloads constructor(
             colors.setColor(it, ColorType.TOOL_BAR_KEY)
             colors.setBackground(it, ColorType.STRIP_BACKGROUND)
         }
+        selectionActionKeys.forEach {
+            clipboardStrip.addView(it)
+            colors.setColor(it, ColorType.TOOL_BAR_KEY)
+            colors.setBackground(it, ColorType.STRIP_BACKGROUND)
+        }
+    }
+
+    private fun createSelectionActionKey(
+        icon: Drawable?,
+        descriptionResId: Int,
+        onClick: () -> Unit
+    ) = ImageButton(context, null, R.attr.suggestionWordStyle).apply {
+        scaleType = ImageView.ScaleType.CENTER
+        setImageDrawable(icon)
+        contentDescription = context.getString(descriptionResId)
+        visibility = View.GONE
+        setOnClickListener { onClick() }
+    }
+
+    private fun updateSelectionActions() {
+        val selecting = clipboardAdapter.isSelectionMode
+        toolbarKeys.forEach { it.visibility = if (selecting) View.GONE else View.VISIBLE }
+        selectionActionKeys.forEach { it.visibility = if (selecting) View.VISIBLE else View.GONE }
+        if (selecting) {
+            pinActionKey.contentDescription = context.getString(
+                if (clipboardAdapter.areAllSelectedPinned()) R.string.clipboard_unpin_selected
+                else R.string.clipboard_pin_selected
+            )
+        }
+    }
+
+    private fun pinSelectedClips() {
+        val ids = clipboardAdapter.getSelectedIds()
+        if (ids.isEmpty()) return
+        clipboardHistoryManager.setPinned(ids, !clipboardAdapter.areAllSelectedPinned())
+        clipboardAdapter.exitSelectionMode()
+    }
+
+    private fun deleteSelectedClips() {
+        val ids = clipboardAdapter.getSelectedIds()
+        if (ids.isEmpty()) return
+        clipboardHistoryManager.deleteClips(ids)
+        clipboardAdapter.exitSelectionMode()
     }
 
     private fun setupClipKey(params: KeyDrawParams) {
@@ -119,7 +185,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
     private fun setupToolbarKeys() {
         // set layout params
         val toolbarKeyLayoutParams = LayoutParams(resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_edge_key_width), LayoutParams.MATCH_PARENT)
-        toolbarKeys.forEach { it.layoutParams = toolbarKeyLayoutParams }
+        (toolbarKeys + selectionActionKeys).forEach { it.layoutParams = toolbarKeyLayoutParams }
     }
 
     private fun setupBottomRowKeyboard(editorInfo: EditorInfo, listener: KeyboardActionListener) {
@@ -188,6 +254,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
 
     fun stopClipboardHistory() {
         if (!this::clipboardAdapter.isInitialized) return
+        clipboardAdapter.exitSelectionMode()
         clipboardRecyclerView.adapter = null
         clipboardHistoryManager.setHistoryChangeListener(null)
         clipboardAdapter.clipboardHistoryManager = null

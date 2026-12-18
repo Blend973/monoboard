@@ -204,6 +204,14 @@
     <string name="clipboard_history_retention_time">History retention time</string>
     <!-- Preferences item for showing pinned clipboard items first -->
     <string name="clipboard_history_pinned_first">Show pinned items on top</string>
+    <!-- Action to pin the selected clipboard history entries -->
+    <string name="clipboard_pin_selected">Pin selected</string>
+    <!-- Action to unpin the selected clipboard history entries -->
+    <string name="clipboard_unpin_selected">Unpin selected</string>
+    <!-- Action to delete the selected clipboard history entries -->
+    <string name="clipboard_delete_selected">Delete selected</string>
+    <!-- Action to leave clipboard multi-selection mode -->
+    <string name="clipboard_cancel_selection">Cancel selection</string>
     <!-- Preferences item for extending the clipboard history to files (images or others) -->
     <string name="clipboard_history_files">Add images and other files to clipboard history</string>
     <!-- Preferences item for selecting maximum combined size of clipboard history files -->

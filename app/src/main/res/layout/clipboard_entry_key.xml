@@ -43,4 +43,13 @@
             android:maxLines="4"/>
     </LinearLayout>
 
+    <ImageView
+            android:id="@+id/clipboard_entry_selected_icon"
+            android:layout_width="@dimen/config_clipboard_pinned_icon_size"
+            android:layout_height="@dimen/config_clipboard_pinned_icon_size"
+            android:layout_marginVertical="8dp"
+            android:layout_marginEnd="4dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone"/>
+
 </LinearLayout>
