@@ -312,6 +312,148 @@ fun moveStepsToCharCount(text: CharSequence, steps: Int): Int {
     }
 }
 
+private const val WORD_SEGMENT = 0
+private const val SEPARATOR_SEGMENT = 1
+private const val OTHER_SEGMENT = 2
+
+private class WordSegment(val start: Int, val end: Int, val kind: Int)
+
+/**
+ * Translates a move of [steps] word units from [fromIndex] in [text] to the resulting index.
+ *
+ * Word units are partitions of the text around real word/symbol tokens: a token together with
+ * the separators following it (leading separators belong to the first unit). Tokens are
+ * determined by the word [BreakIterator], with symbol/emoji runs split into grapheme clusters so
+ * that emoji sequences (including ZWJ and skin tone sequences) are never torn apart. Separators
+ * are never treated as extra steps and falling back to the start/end of the whole text is
+ * avoided, so each step moves by exactly one token.
+ */
+fun moveWordStepsToIndex(text: CharSequence, fromIndex: Int, steps: Int): Int {
+    if (steps == 0 || text.isEmpty()) return fromIndex.coerceIn(0, text.length)
+    val boundaries = getWordStepBoundaries(text)
+    var index = fromIndex.coerceIn(0, text.length)
+    if (steps > 0) {
+        repeat(steps) {
+            val next = boundaries.firstOrNull { it > index } ?: return index
+            if (next == index) return index
+            index = next
+            if (index == text.length) return index
+        }
+    } else {
+        repeat(-steps) {
+            val previous = boundaries.lastOrNull { it < index } ?: return index
+            if (previous == index) return index
+            index = previous
+            if (index == 0) return index
+        }
+    }
+    return index
+}
+
+private fun getWordStepBoundaries(text: CharSequence): IntArray {
+    val fullText = text.toString()
+    val wordIterator = BreakIterator.getWordInstance(Locale.getDefault())
+    wordIterator.setText(fullText)
+    val segments = ArrayList<WordSegment>()
+    var start = wordIterator.first()
+    while (start != BreakIterator.DONE) {
+        val end = wordIterator.next()
+        if (end == BreakIterator.DONE) break
+        if (end > start) {
+            val kind = when {
+                containsWordCodePoint(text, start, end) -> WORD_SEGMENT
+                isSeparatorRange(text, start, end) -> SEPARATOR_SEGMENT
+                else -> OTHER_SEGMENT
+            }
+            segments.add(WordSegment(start, end, kind))
+        }
+        start = end
+    }
+
+    val tokenStarts = ArrayList<Int>()
+    val characterIterator = BreakIterator.getCharacterInstance(Locale.getDefault())
+    characterIterator.setText(fullText)
+    var i = 0
+    while (i < segments.size) {
+        val segment = segments[i]
+        when (segment.kind) {
+            WORD_SEGMENT -> {
+                tokenStarts.add(segment.start)
+                i++
+            }
+            OTHER_SEGMENT -> {
+                var runEnd = segment.end
+                var j = i + 1
+                while (j < segments.size && segments[j].kind == OTHER_SEGMENT) {
+                    runEnd = segments[j].end
+                    j++
+                }
+                addGraphemeTokenStarts(characterIterator, segment.start, runEnd, tokenStarts)
+                i = j
+            }
+            else -> i++ // separators are attached to the neighboring token, not a step of their own
+        }
+    }
+
+    if (tokenStarts.isEmpty()) return intArrayOf(0, text.length)
+    val boundaries = IntArray(tokenStarts.size + 1)
+    boundaries[0] = 0
+    for (i in 1 until tokenStarts.size) boundaries[i] = tokenStarts[i]
+    boundaries[tokenStarts.size] = text.length
+    return boundaries
+}
+
+private fun addGraphemeTokenStarts(
+    characterIterator: BreakIterator,
+    runStart: Int,
+    runEnd: Int,
+    out: MutableList<Int>
+) {
+    var tokenStart = runStart
+    while (tokenStart < runEnd) {
+        out.add(tokenStart)
+        val next = characterIterator.following(tokenStart)
+        tokenStart = if (next == BreakIterator.DONE || next <= tokenStart || next > runEnd) runEnd else next
+    }
+}
+
+private fun containsWordCodePoint(text: CharSequence, start: Int, end: Int): Boolean {
+    var i = start
+    while (i < end) {
+        val cp = text.codePointAt(i)
+        if (Character.isLetterOrDigit(cp)) return true
+        i += Character.charCount(cp)
+    }
+    return false
+}
+
+private fun isSeparatorRange(text: CharSequence, start: Int, end: Int): Boolean {
+    var i = start
+    while (i < end) {
+        val cp = text.codePointAt(i)
+        if (!isSeparatorCodePoint(cp)) return false
+        i += Character.charCount(cp)
+    }
+    return true
+}
+
+private fun isSeparatorCodePoint(cp: Int): Boolean {
+    if (Character.isWhitespace(cp) || Character.isSpaceChar(cp)) return true
+    return when (Character.getType(cp)) {
+        Character.DASH_PUNCTUATION.toInt(),
+        Character.START_PUNCTUATION.toInt(),
+        Character.END_PUNCTUATION.toInt(),
+        Character.CONNECTOR_PUNCTUATION.toInt(),
+        Character.OTHER_PUNCTUATION.toInt(),
+        Character.MATH_SYMBOL.toInt(),
+        Character.CURRENCY_SYMBOL.toInt(),
+        Character.MODIFIER_SYMBOL.toInt(),
+        Character.CONTROL.toInt(),
+        Character.FORMAT.toInt() -> true
+        else -> false
+    }
+}
+
 fun String.splitOnWhitespace() = SpacedTokens(this).toList()
 
 fun stripTrailingSeparatorsAndConnectors(word: String, spacingAndPunctuations: SpacingAndPunctuations): String {

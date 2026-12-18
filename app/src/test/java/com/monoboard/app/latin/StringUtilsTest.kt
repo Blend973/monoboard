@@ -12,6 +12,7 @@ import com.monoboard.app.latin.common.getTouchedWordRange
 import com.monoboard.app.latin.common.isEmoji
 import com.monoboard.app.latin.common.isSingleGrapheme
 import com.monoboard.app.latin.common.moveStepsToCharCount
+import com.monoboard.app.latin.common.moveWordStepsToIndex
 import com.monoboard.app.latin.common.nonWordCodePointAndNoSpaceBeforeCursor
 import com.monoboard.app.latin.common.splitOnWhitespace
 import com.monoboard.app.latin.common.stripTrailingSeparatorsAndConnectors
@@ -196,6 +197,38 @@ class StringUtilsTest {
         assertEquals(3, moveStepsToCharCount("abcd", 3))
         assertEquals(5, moveStepsToCharCount("\uD83C\uDFF4\u200D☠️\uD83C\uDFF3️\u200D\uD83C\uDF08", 1))
         assertEquals(-6, moveStepsToCharCount("\uD83C\uDFF4\u200D☠️\uD83C\uDFF3️\u200D\uD83C\uDF08", -1))
+    }
+
+    @Test fun moveByWordSteps() {
+        // backward deletion covers one whole word per step, including trailing separators
+        assertEquals(6, moveWordStepsToIndex("hello world", 11, -1))
+        assertEquals(0, moveWordStepsToIndex("hello world", 11, -2))
+        assertEquals(6, moveWordStepsToIndex("hello world ", 12, -1))
+        assertEquals(0, moveWordStepsToIndex("hello world ", 12, -2))
+        assertEquals(7, moveWordStepsToIndex("hello, world", 12, -1))
+        assertEquals(0, moveWordStepsToIndex("hello, world", 12, -2))
+        assertEquals(6, moveWordStepsToIndex("don't stop", 10, -1))
+        assertEquals(0, moveWordStepsToIndex("don't stop", 10, -2))
+
+        // forward steps stop after one complete word unit
+        assertEquals(6, moveWordStepsToIndex("hello world", 0, 1))
+        assertEquals(11, moveWordStepsToIndex("hello world", 0, 2))
+        assertEquals(11, moveWordStepsToIndex("hello world", 11, 1))
+
+        // moving from inside a word snaps to that word's boundary
+        assertEquals(0, moveWordStepsToIndex("hello world", 3, -1))
+        assertEquals(6, moveWordStepsToIndex("hello world", 3, 1))
+
+        // letterless segments are real units, not skipped or collapsed into one arbitrary step
+        assertEquals(4, moveWordStepsToIndex("😀😀😀", 6, -1))
+        assertEquals(2, moveWordStepsToIndex("😀😀😀", 6, -2))
+        assertEquals(0, moveWordStepsToIndex("😀😀😀", 6, -3))
+        assertEquals(4, moveWordStepsToIndex("🇩🇪🇫🇷", 8, -1))
+        assertEquals(0, moveWordStepsToIndex("👨‍👩‍👧", 8, -1))
+        assertEquals(9, moveWordStepsToIndex("hello 😀 world", 14, -1))
+        assertEquals(6, moveWordStepsToIndex("hello 😀 world", 14, -2))
+        assertEquals(0, moveWordStepsToIndex("hello 😀 world", 14, -3))
+        assertEquals(0, moveWordStepsToIndex("...", 3, -1))
     }
 
     @Test fun isEmojiDetectsAllAvailableEmojis() {

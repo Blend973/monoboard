@@ -49,9 +49,6 @@ import com.monoboard.app.latin.utils.NgramContextUtils;
 import com.monoboard.app.latin.utils.StatsUtils;
 import com.monoboard.app.latin.utils.TextRange;
 
-import java.text.BreakIterator;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -856,9 +853,8 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         final String full = parts[0] + parts[1] + parts[2];
         final int activeIndex = parts[0].length() + (mSelectionActive - mExpectedSelStart);
         if (activeIndex < 0 || activeIndex > full.length()) return false;
-        final int targetIndex = direction < 0
-            ? wordBoundaryLeft(full, activeIndex, words)
-            : wordBoundaryRight(full, activeIndex, words);
+        final int targetIndex = StringUtilsKt.moveWordStepsToIndex(
+                full, activeIndex, direction < 0 ? -words : words);
         final int docBase = mExpectedSelStart - parts[0].length();
         mSelectionActive = Math.max(docBase + targetIndex, 0);
         setSelection(mSelectionAnchor, mSelectionActive);
@@ -877,15 +873,15 @@ public final class RichInputConnection implements PrivateCommandPerformer {
             final CharSequence text = getTextBeforeCursor(5000, 0);
             if (text == null) return steps;
             final String str = text.toString();
-            return wordBoundaryLeft(str, str.length(), -steps) - str.length();
+            return StringUtilsKt.moveWordStepsToIndex(str, str.length(), steps) - str.length();
         }
         final CharSequence selected = getSelectedText(0);
         if (selected != null && selected.length() > 0) {
-            return wordBoundaryRight(selected.toString(), 0, steps);
+            return StringUtilsKt.moveWordStepsToIndex(selected.toString(), 0, steps);
         }
         final CharSequence after = getTextAfterCursor(5000, 0);
         if (after == null) return steps;
-        return wordBoundaryRight(after.toString(), 0, steps);
+        return StringUtilsKt.moveWordStepsToIndex(after.toString(), 0, steps);
     }
 
     /**
@@ -898,63 +894,12 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         if (steps > 0) {
             final CharSequence after = getTextAfterCursor(5000, 0);
             if (after == null) return steps;
-            return wordBoundaryRight(after.toString(), 0, steps);
+            return StringUtilsKt.moveWordStepsToIndex(after.toString(), 0, steps);
         }
         final CharSequence selected = getSelectedText(0);
         if (selected == null || selected.length() == 0) return steps;
         final String sel = selected.toString();
-        return wordBoundaryLeft(sel, sel.length(), -steps) - sel.length();
-    }
-
-    // index of the start of the [words]-th letter/digit segment to the left of [fromIndex]
-    private static int wordBoundaryLeft(final String text, final int fromIndex, final int words) {
-        final BreakIterator iterator = BreakIterator.getWordInstance();
-        iterator.setText(text);
-        final List<Integer> boundaries = new ArrayList<>();
-        for (int b = iterator.first(); b != BreakIterator.DONE; b = iterator.next()) boundaries.add(b);
-        int idx = fromIndex;
-        for (int w = 0; w < words; w++) {
-            int target = 0;
-            boolean found = false;
-            for (int i = boundaries.size() - 2; i >= 0; i--) {
-                final int segStart = boundaries.get(i);
-                if (segStart >= idx) continue;
-                if (containsLetterOrDigit(text, segStart, boundaries.get(i + 1))) { target = segStart; found = true; break; }
-            }
-            idx = target;
-            if (!found) break;
-        }
-        return idx;
-    }
-
-    // index of the end of the [words]-th letter/digit segment to the right of [fromIndex]
-    private static int wordBoundaryRight(final String text, final int fromIndex, final int words) {
-        final BreakIterator iterator = BreakIterator.getWordInstance();
-        iterator.setText(text);
-        final List<Integer> boundaries = new ArrayList<>();
-        for (int b = iterator.first(); b != BreakIterator.DONE; b = iterator.next()) boundaries.add(b);
-        int idx = fromIndex;
-        for (int w = 0; w < words; w++) {
-            int target = text.length();
-            boolean found = false;
-            for (int i = 0; i + 1 < boundaries.size(); i++) {
-                final int segEnd = boundaries.get(i + 1);
-                if (segEnd <= idx) continue;
-                if (containsLetterOrDigit(text, boundaries.get(i), segEnd)) { target = segEnd; found = true; break; }
-            }
-            idx = target;
-            if (!found) break;
-        }
-        return idx;
-    }
-
-    private static boolean containsLetterOrDigit(final String text, final int start, final int end) {
-        for (int i = start; i < end; ) {
-            final int cp = text.codePointAt(i);
-            if (Character.isLetterOrDigit(cp)) return true;
-            i += Character.charCount(cp);
-        }
-        return false;
+        return StringUtilsKt.moveWordStepsToIndex(sel, sel.length(), steps) - sel.length();
     }
 
     public void copyText(final boolean getSelection) {

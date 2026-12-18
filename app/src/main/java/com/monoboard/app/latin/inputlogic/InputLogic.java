@@ -95,6 +95,10 @@ public final class InputLogic {
     private int mSpaceState;
     // Never null
     public SuggestedWords mSuggestedWords = SuggestedWords.getEmptyInstance();
+    // Set when a Khipro composing word was just deleted down to empty, so the following
+    // synthetic space (emitted by BnKhiproCombiner) resets the suggestion strip like a
+    // normal backspace does in English.
+    private boolean mKhiproJustDeletedLastChar = false;
     public Suggest mSuggest; // non-final for active gesture data gathering, revert when data gathering phase is done (end of 2026 latest)
     public DictionaryFacilitator mDictionaryFacilitator; // non-final for active gesture data gathering, revert when data gathering phase is done (end of 2026 latest)
     private SingleDictionaryFacilitator mEmojiDictionaryFacilitator;
@@ -474,9 +478,20 @@ public final class InputLogic {
             CapsMode keyboardCapsMode, String currentKeyboardScript, LatinIME.UIHandler handler) {
         mWordBeingCorrectedByCursor = null;
         mJustRevertedACommit = false;
+        mKhiproJustDeletedLastChar = false;
 
+        final boolean wasComposingBeforeCodeInput = mWordComposer.isComposingWord();
+        final boolean isKhiproCombiningSpec = "bn_khipro".equals(mWordComposer.getCombiningSpec());
 
         Event processedEvent = mWordComposer.processEvent(event);
+
+        // Khipro deletes the last composing character by emitting a synthetic space (see
+        // BnKhiproCombiner). Remember that this happened so the separator path below can
+        // reset the suggestion strip the way English backspace does.
+        if (wasComposingBeforeCodeInput && !mWordComposer.isComposingWord()
+                && isKhiproCombiningSpec) {
+            mKhiproJustDeletedLastChar = true;
+        }
         InputTransaction inputTransaction = new InputTransaction(settingsValues,
                 processedEvent, SystemClock.uptimeMillis(), mSpaceState,
                 getActualCapsMode(settingsValues, keyboardCapsMode));
@@ -618,6 +633,9 @@ public final class InputLogic {
 
     public void onCancelBatchInput(final LatinIME.UIHandler handler) {
         mInputLogicHandler.onCancelBatchInput();
+        // Clear stale suggestions so a cancelled Khipro glide word does not linger.
+        mSuggestedWords = SuggestedWords.getEmptyInstance();
+        mSuggestionStripViewAccessor.setNeutralSuggestionStrip();
         handler.showGesturePreviewAndSetSuggestions(
                 SuggestedWords.getEmptyInstance(), true /* dismissGestureFloatingPreviewText */);
     }
@@ -1202,9 +1220,10 @@ public final class InputLogic {
             }
 
             startDoubleSpacePeriodCountdown(inputTransaction);
-            if (wasComposingWord || mSuggestedWords.isEmpty()) {
+            if (wasComposingWord || mSuggestedWords.isEmpty() || mKhiproJustDeletedLastChar) {
                 inputTransaction.setRequiresUpdateSuggestions();
             }
+            mKhiproJustDeletedLastChar = false;
 
             if (!shouldAvoidSendingCode) {
                 mConnection.commitCodePoint(codePoint);
@@ -2175,6 +2194,7 @@ public final class InputLogic {
      * @param alsoResetLastComposedWord whether to also reset the last composed word.
      */
     private void resetComposingState(final boolean alsoResetLastComposedWord) {
+        mKhiproJustDeletedLastChar = false;
         mWordComposer.reset();
         if (alsoResetLastComposedWord) {
             mLastComposedWord = LastComposedWord.NOT_A_COMPOSED_WORD;
