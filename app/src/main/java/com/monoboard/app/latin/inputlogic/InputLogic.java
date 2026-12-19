@@ -816,6 +816,7 @@ public final class InputLogic {
                 }
                 break;
             case KeyCode.WORD_LEFT:
+                if (mConnection.isWordSelectionMode()) finishInput();
                 if (mConnection.extendSelectionByWord(-1))
                     break;
                 sendDownUpKeyEventWithMetaState(
@@ -823,32 +824,56 @@ public final class InputLogic {
                     KeyEvent.META_CTRL_ON | event.getMetaState());
                 break;
             case KeyCode.WORD_RIGHT:
+                if (mConnection.isWordSelectionMode()) finishInput();
                 if (mConnection.extendSelectionByWord(1))
                     break;
                 sendDownUpKeyEventWithMetaState(
                     ScriptUtils.isScriptRtl(currentKeyboardScript) ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT,
                     KeyEvent.META_CTRL_ON | event.getMetaState());
                 break;
-            case KeyCode.MOVE_START_OF_PAGE:
+            case KeyCode.MOVE_START_OF_LINE: {
+                final boolean selectionMode = mConnection.isWordSelectionMode();
+                if (selectionMode) finishInput();
+                final int metaState = event.getMetaState()
+                        | (selectionMode ? KeyEvent.META_SHIFT_ON : 0);
+                sendDownUpKeyEventWithMetaState(KeyEvent.KEYCODE_MOVE_HOME, metaState);
+                break;
+            }
+            case KeyCode.MOVE_END_OF_LINE: {
+                final boolean selectionMode = mConnection.isWordSelectionMode();
+                if (selectionMode) finishInput();
+                final int metaState = event.getMetaState()
+                        | (selectionMode ? KeyEvent.META_SHIFT_ON : 0);
+                sendDownUpKeyEventWithMetaState(KeyEvent.KEYCODE_MOVE_END, metaState);
+                break;
+            }
+            case KeyCode.MOVE_START_OF_PAGE: {
+                final int metaState = event.getMetaState()
+                        | (mConnection.isWordSelectionMode() ? KeyEvent.META_SHIFT_ON : 0);
+                if (mConnection.isWordSelectionMode()) finishInput();
                 final int selectionEnd1 = mConnection.getExpectedSelectionEnd();
                 final int selectionStart1 = mConnection.getExpectedSelectionStart();
-                sendDownUpKeyEventWithMetaState(KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.META_CTRL_ON | event.getMetaState());
+                sendDownUpKeyEventWithMetaState(KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.META_CTRL_ON | metaState);
                 if (mConnection.getExpectedSelectionStart() == selectionStart1 && mConnection.getExpectedSelectionEnd() == selectionEnd1) {
                     // unchanged -> try a different method (necessary for compose fields)
-                    final int newEnd = (event.getMetaState() & KeyEvent.META_SHIFT_MASK) != 0 ? selectionEnd1 : 0;
+                    final int newEnd = (metaState & KeyEvent.META_SHIFT_MASK) != 0 ? selectionEnd1 : 0;
                     mConnection.setSelection(0, newEnd);
                 }
                 break;
-            case KeyCode.MOVE_END_OF_PAGE:
+            }
+            case KeyCode.MOVE_END_OF_PAGE: {
+                final int metaState = event.getMetaState()
+                        | (mConnection.isWordSelectionMode() ? KeyEvent.META_SHIFT_ON : 0);
+                if (mConnection.isWordSelectionMode()) finishInput();
                 final int selectionStart2 = mConnection.getExpectedSelectionStart();
                 final int selectionEnd2 = mConnection.getExpectedSelectionEnd();
-                sendDownUpKeyEventWithMetaState(KeyEvent.KEYCODE_MOVE_END, KeyEvent.META_CTRL_ON | event.getMetaState());
+                sendDownUpKeyEventWithMetaState(KeyEvent.KEYCODE_MOVE_END, KeyEvent.META_CTRL_ON | metaState);
                 if (mConnection.getExpectedSelectionStart() == selectionStart2 && mConnection.getExpectedSelectionEnd() == selectionEnd2) {
                     // unchanged, try fallback e.g. for compose fields that don't care about ctrl + end
                     // we just move to a very large index, and hope the field is prepared to deal with this
                     // getting the actual length of the text for setting the correct position can be tricky for some apps...
                     try {
-                        final int newStart = (event.getMetaState() & KeyEvent.META_SHIFT_MASK) != 0 ? selectionStart2 : Integer.MAX_VALUE;
+                        final int newStart = (metaState & KeyEvent.META_SHIFT_MASK) != 0 ? selectionStart2 : Integer.MAX_VALUE;
                         mConnection.setSelection(newStart, Integer.MAX_VALUE);
                     } catch (Exception e) {
                         // better catch potential errors and just do nothing in this case
@@ -856,6 +881,7 @@ public final class InputLogic {
                     }
                 }
                 break;
+            }
             case KeyCode.UNDO:
                 sendDownUpKeyEventWithMetaState(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON);
                 break;
@@ -893,13 +919,29 @@ public final class InputLogic {
                  KeyCode.KEY_REPEAT: // can be configured on main layout using !code/-11000, and we shouldn't crash on this in debug mode
                 break;
             case KeyCode.ARROW_LEFT:
-                if (!mConnection.extendSelectionBySteps(-1))
+                if (mConnection.isWordSelectionMode()) finishInput();
+                // arrow keys are visual, so logical direction is inverted for RTL scripts
+                if (!mConnection.extendSelectionBySteps(
+                        ScriptUtils.isScriptRtl(currentKeyboardScript) ? 1 : -1))
                     sendDownUpKeyEventWithMetaState(KeyEvent.KEYCODE_DPAD_LEFT, event.getMetaState());
                 break;
             case KeyCode.ARROW_RIGHT:
-                if (!mConnection.extendSelectionBySteps(1))
+                if (mConnection.isWordSelectionMode()) finishInput();
+                if (!mConnection.extendSelectionBySteps(
+                        ScriptUtils.isScriptRtl(currentKeyboardScript) ? -1 : 1))
                     sendDownUpKeyEventWithMetaState(KeyEvent.KEYCODE_DPAD_RIGHT, event.getMetaState());
                 break;
+            case KeyCode.ARROW_UP:
+            case KeyCode.ARROW_DOWN: {
+                final boolean selectionMode = mConnection.isWordSelectionMode();
+                if (selectionMode) finishInput();
+                final int metaState = event.getMetaState()
+                        | (selectionMode ? KeyEvent.META_SHIFT_ON : 0);
+                final int keyEventCode = keyCode == KeyCode.ARROW_UP
+                        ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN;
+                sendDownUpKeyEventWithMetaState(keyEventCode, metaState);
+                break;
+            }
             default:
                 if (KeyCode.INSTANCE.isModifier(keyCode))
                     return; // continuation of previous switch case above, but modifiers are held in a separate place

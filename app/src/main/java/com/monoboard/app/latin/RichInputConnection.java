@@ -238,6 +238,8 @@ public final class RichInputConnection implements PrivateCommandPerformer {
      */
     public boolean resetCachesUponCursorMoveAndReturnSuccess(final int newSelStart,
             final int newSelEnd, final boolean shouldFinishComposition) {
+        final int selStart = Math.min(newSelStart, newSelEnd);
+        final int selEnd = Math.max(newSelStart, newSelEnd);
         mComposingText.setLength(0);
         final boolean didReloadTextSuccessfully = reloadTextCache();
         if (!didReloadTextSuccessfully) {
@@ -245,12 +247,12 @@ public final class RichInputConnection implements PrivateCommandPerformer {
             // selection is set to INVALID_CURSOR_POSITION if reloadTextCache return false
             return false;
         }
-        if (mExpectedSelStart != newSelStart || mExpectedSelEnd != newSelEnd) {
-            mExpectedSelStart = newSelStart;
-            mExpectedSelEnd = newSelEnd;
+        if (mExpectedSelStart != selStart || mExpectedSelEnd != selEnd) {
+            mExpectedSelStart = selStart;
+            mExpectedSelEnd = selEnd;
             reloadTextCache();
-            if (mExpectedSelStart != newSelStart || mExpectedSelEnd != newSelEnd) {
-                Log.i(TAG, "resetCachesUponCursorMove: tried to set "+newSelStart+"/"+newSelEnd+", but input field has "+mExpectedSelStart+"/"+mExpectedSelEnd);
+            if (mExpectedSelStart != selStart || mExpectedSelEnd != selEnd) {
+                Log.i(TAG, "resetCachesUponCursorMove: tried to set "+selStart+"/"+selEnd+", but input field has "+mExpectedSelStart+"/"+mExpectedSelEnd);
             }
         }
         if (isConnected() && shouldFinishComposition) {
@@ -294,8 +296,10 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         if (!isConnected()) return;
         final ExtractedText et = mIC.getExtractedText(new ExtractedTextRequest(), 0);
         if (et == null) return;
-        mExpectedSelStart = et.selectionStart + et.startOffset;
-        mExpectedSelEnd = et.selectionEnd + et.startOffset;
+        final int start = et.selectionStart + et.startOffset;
+        final int end = et.selectionEnd + et.startOffset;
+        mExpectedSelStart = Math.min(start, end);
+        mExpectedSelEnd = Math.max(start, end);
     }
 
     private void checkBatchEdit() {
@@ -778,33 +782,57 @@ public final class RichInputConnection implements PrivateCommandPerformer {
     }
 
     /**
-     * Toggle word-selection mode. When turning it on, the word at the cursor (or the current
-     * selection) becomes the selection and further cursor movements extend it. When turning
-     * it off, the selection collapses to the active end. The mode stays on until toggled off
-     * manually, regardless of other keys pressed in between.
+     * Keeps the tracked anchor/active ends aligned with the editor's current selection.
+     * Edits, taps or external selection changes can move the selection without updating
+     * our tracked ends. Prefer keeping the anchor if it is still one of the selection
+     * boundaries, otherwise fall back to the selection start/end.
+     */
+    private void syncSelectionEndsWithCurrentSelection() {
+        if (mExpectedSelStart < 0 || mExpectedSelEnd < 0) return;
+        final int selStart = Math.min(mExpectedSelStart, mExpectedSelEnd);
+        final int selEnd = Math.max(mExpectedSelStart, mExpectedSelEnd);
+        if (mSelectionAnchor >= 0 && mSelectionActive >= 0
+                && Math.min(mSelectionAnchor, mSelectionActive) == selStart
+                && Math.max(mSelectionAnchor, mSelectionActive) == selEnd) {
+            return;
+        }
+        if (mSelectionAnchor == selStart || mSelectionAnchor == selEnd) {
+            mSelectionActive = mSelectionAnchor == selStart ? selEnd : selStart;
+        } else if (mSelectionActive == selStart || mSelectionActive == selEnd) {
+            mSelectionAnchor = mSelectionActive == selStart ? selEnd : selStart;
+        } else {
+            mSelectionAnchor = selStart;
+            mSelectionActive = selEnd;
+        }
+    }
+
+    /**
+     * Toggle word-selection mode. Turning it on only remembers the current cursor position
+     * (or preserves an existing selection) as the anchor; nothing is selected until the
+     * cursor is actually moved (by swiping or with arrow keys). Turning it off collapses
+     * the selection to the active end. The mode stays on until toggled off manually,
+     * regardless of other keys pressed in between.
      */
     public void toggleWordSelectionMode(final SpacingAndPunctuations spacingAndPunctuations, final String script) {
         if (!isConnected()) return;
         if (mWordSelectionMode) {
+            syncSelectionEndsWithCurrentSelection();
             final int active = mSelectionActive;
             resetWordSelectionMode();
             if (active >= 0) setSelection(active, active);
             return;
         }
-        if (mExpectedSelStart != mExpectedSelEnd) { // already something selected
-            mSelectionAnchor = mExpectedSelStart;
-            mSelectionActive = mExpectedSelEnd;
+        if (mExpectedSelStart < 0 || mExpectedSelEnd < 0) {
+            reloadCursorPosition();
+        }
+        if (mExpectedSelStart < 0 || mExpectedSelEnd < 0) {
+            mSelectionAnchor = mSelectionActive = 0;
+        } else if (mExpectedSelStart != mExpectedSelEnd) { // already something selected
+            mSelectionAnchor = Math.min(mExpectedSelStart, mExpectedSelEnd);
+            mSelectionActive = Math.max(mExpectedSelStart, mExpectedSelEnd);
         } else {
-            final TextRange range = getWordRangeAtCursor(spacingAndPunctuations, script);
-            if (range == null) {
-                mSelectionAnchor = mSelectionActive = mExpectedSelStart;
-            } else {
-                final int start = mExpectedSelStart - range.getNumberOfCharsInWordBeforeCursor();
-                final int end = mExpectedSelStart + range.getNumberOfCharsInWordAfterCursor();
-                setSelection(start, end);
-                mSelectionAnchor = start;
-                mSelectionActive = end;
-            }
+            // Anchor at the cursor; selection starts only when the cursor is moved.
+            mSelectionAnchor = mSelectionActive = mExpectedSelStart;
         }
         mWordSelectionMode = true;
     }
@@ -827,21 +855,27 @@ public final class RichInputConnection implements PrivateCommandPerformer {
      */
     public boolean extendSelectionBySteps(final int steps) {
         if (!mWordSelectionMode || steps == 0) return false;
+        if (mExpectedSelStart < 0 || mExpectedSelEnd < 0) return false;
+        syncSelectionEndsWithCurrentSelection();
+        final int selStart = Math.min(mExpectedSelStart, mExpectedSelEnd);
         final String[] parts = getTextAroundSelection();
         final String full = parts[0] + parts[1] + parts[2];
-        final int activeIndex = parts[0].length() + (mSelectionActive - mExpectedSelStart);
+        final int activeIndex = parts[0].length() + (mSelectionActive - selStart);
         if (activeIndex < 0 || activeIndex > full.length()) return false;
         final int delta = steps < 0
             ? StringUtilsKt.moveStepsToCharCount(full.substring(0, activeIndex), steps)
             : StringUtilsKt.moveStepsToCharCount(full.substring(activeIndex), steps);
-        mSelectionActive = Math.max(mSelectionActive + delta, 0);
+        final int docBase = selStart - parts[0].length();
+        mSelectionActive = Math.max(docBase + activeIndex + delta, 0);
         setSelection(mSelectionAnchor, mSelectionActive);
         return true;
     }
 
     /**
      * Extend the selection to the previous ([direction] < 0) or next ([direction] > 0) word
-     * boundary by moving the active end. Returns false if word-selection mode is not active.
+     * boundary by moving the active end. Word steps are measured over the text before/after
+     * the active end, exactly like word deletion. Returns false if word-selection mode is not
+     * active.
      */
     public boolean extendSelectionByWord(final int direction) {
         return extendSelectionByWord(direction, 1);
@@ -849,13 +883,22 @@ public final class RichInputConnection implements PrivateCommandPerformer {
 
     public boolean extendSelectionByWord(final int direction, final int words) {
         if (!mWordSelectionMode || direction == 0 || words == 0) return false;
+        if (mExpectedSelStart < 0 || mExpectedSelEnd < 0) return false;
+        syncSelectionEndsWithCurrentSelection();
+        final int selStart = Math.min(mExpectedSelStart, mExpectedSelEnd);
         final String[] parts = getTextAroundSelection();
         final String full = parts[0] + parts[1] + parts[2];
-        final int activeIndex = parts[0].length() + (mSelectionActive - mExpectedSelStart);
+        final int activeIndex = parts[0].length() + (mSelectionActive - selStart);
         if (activeIndex < 0 || activeIndex > full.length()) return false;
-        final int targetIndex = StringUtilsKt.moveWordStepsToIndex(
-                full, activeIndex, direction < 0 ? -words : words);
-        final int docBase = mExpectedSelStart - parts[0].length();
+        final int targetIndex;
+        if (direction < 0) {
+            final String before = full.substring(0, activeIndex);
+            targetIndex = StringUtilsKt.moveWordStepsToIndex(before, before.length(), -words);
+        } else {
+            final String after = full.substring(activeIndex);
+            targetIndex = activeIndex + StringUtilsKt.moveWordStepsToIndex(after, 0, words);
+        }
+        final int docBase = selStart - parts[0].length();
         mSelectionActive = Math.max(docBase + targetIndex, 0);
         setSelection(mSelectionAnchor, mSelectionActive);
         return true;
@@ -878,6 +921,25 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         final CharSequence selected = getSelectedText(0);
         if (selected != null && selected.length() > 0) {
             return StringUtilsKt.moveWordStepsToIndex(selected.toString(), 0, steps);
+        }
+        final CharSequence after = getTextAfterCursor(5000, 0);
+        if (after == null) return steps;
+        return StringUtilsKt.moveWordStepsToIndex(after.toString(), 0, steps);
+    }
+
+    /**
+     * Char delta for moving the cursor by [steps] words (negative = left, positive = right).
+     * Measures backwards over the text before the selection start and forwards over the text
+     * after the selection end, just like word deletion, so movement never gets trapped inside
+     * a selection. Falls back to [steps] characters when no text is available.
+     */
+    public int getWordMoveCharCountFromCursor(final int steps) {
+        if (steps == 0) return 0;
+        if (steps < 0) {
+            final CharSequence text = getTextBeforeCursor(5000, 0);
+            if (text == null) return steps;
+            final String str = text.toString();
+            return StringUtilsKt.moveWordStepsToIndex(str, str.length(), steps) - str.length();
         }
         final CharSequence after = getTextAfterCursor(5000, 0);
         if (after == null) return steps;
@@ -1115,9 +1177,13 @@ public final class RichInputConnection implements PrivateCommandPerformer {
      */
     public boolean isBelatedExpectedUpdate(final int oldSelStart, final int newSelStart,
             final int oldSelEnd, final int newSelEnd, final int composingSpanStart, final int composingSpanEnd) {
+        final int orderedOldStart = Math.min(oldSelStart, oldSelEnd);
+        final int orderedOldEnd = Math.max(oldSelStart, oldSelEnd);
+        final int orderedNewStart = Math.min(newSelStart, newSelEnd);
+        final int orderedNewEnd = Math.max(newSelStart, newSelEnd);
         // This update is "belated" if we are expecting it. That is, mExpectedSelStart and
         // mExpectedSelEnd match the new values that the TextView is updating TO.
-        if (mExpectedSelStart == newSelStart && mExpectedSelEnd == newSelEnd) {
+        if (mExpectedSelStart == orderedNewStart && mExpectedSelEnd == orderedNewEnd) {
             if (composingSpanEnd - composingSpanStart < mComposingText.length()) {
                 // composing span is smaller than expected, maybe changed by the app (see #1141)
                 // larger composing span is ok, because mComposingText only contains the word up to the cursor
@@ -1129,15 +1195,15 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         // values, and one of newSelStart or newSelEnd is updated to a different value. In this
         // case, it is likely that something other than the IME has moved the selection endpoint
         // to the new value.
-        if (mExpectedSelStart == oldSelStart && mExpectedSelEnd == oldSelEnd
-                && (oldSelStart != newSelStart || oldSelEnd != newSelEnd)) return false;
+        if (mExpectedSelStart == orderedOldStart && mExpectedSelEnd == orderedOldEnd
+                && (orderedOldStart != orderedNewStart || orderedOldEnd != orderedNewEnd)) return false;
         // If neither of the above two cases hold, then the system may be having trouble keeping up
         // with updates. If 1) the selection is a cursor, 2) newSelStart is between oldSelStart
         // and mExpectedSelStart, and 3) newSelEnd is between oldSelEnd and mExpectedSelEnd, then
         // assume a belated update.
-        return (newSelStart == newSelEnd)
-                && (newSelStart - oldSelStart) * (mExpectedSelStart - newSelStart) >= 0
-                && (newSelEnd - oldSelEnd) * (mExpectedSelEnd - newSelEnd) >= 0;
+        return (orderedNewStart == orderedNewEnd)
+                && (orderedNewStart - orderedOldStart) * (mExpectedSelStart - orderedNewStart) >= 0
+                && (orderedNewEnd - orderedOldEnd) * (mExpectedSelEnd - orderedNewEnd) >= 0;
     }
 
     /**

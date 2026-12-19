@@ -353,18 +353,21 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
             inputLogic.finishInput()
             return connection.extendSelectionByWord(if (steps > 0) 1 else -1, kotlin.math.abs(steps))
         }
-        val moveSteps = connection.getWordMoveCharCount(steps)
+        val moveSteps = connection.getWordMoveCharCountFromCursor(steps)
         if (moveSteps == 0) return false
+        val selStart = minOf(connection.expectedSelectionStart, connection.expectedSelectionEnd)
+        val selEnd = maxOf(connection.expectedSelectionStart, connection.expectedSelectionEnd)
+        val basePosition = if (steps > 0) selEnd else selStart
         inputLogic.setExpectCursorMove()
         val variation = InputType.TYPE_MASK_VARIATION and Settings.getValues().mInputAttributes.mInputType
         if (variation != InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
                 && inputLogic.moveCursorByAndReturnIfInsideComposingWord(moveSteps)) {
-            val newPosition = connection.expectedSelectionStart + moveSteps
+            val newPosition = basePosition + moveSteps
             connection.setSelection(newPosition, newPosition)
             return true
         }
         inputLogic.finishInput()
-        val newPosition = connection.expectedSelectionStart + moveSteps
+        val newPosition = basePosition + moveSteps
         connection.setSelection(newPosition, newPosition)
         inputLogic.restartSuggestionsOnWordTouchedByCursor(settings.current, keyboardSwitcher.currentKeyboardScript)
         return true
