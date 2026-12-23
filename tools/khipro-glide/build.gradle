@@ -1,0 +1,57 @@
+plugins {
+    id 'java'
+    id 'kotlin'
+}
+
+version 'unspecified'
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:2.5.0"
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+// Reuse the exact KhiproEngine source compiled into the app so the offline generator
+// can never drift from runtime conversion.
+def engineSource = rootProject.file('app/src/main/java/com/monoboard/app/event/KhiproEngine.kt')
+def copiedEngineDir = layout.buildDirectory.dir('generated/khipro-engine')
+
+tasks.register('copyKhiproEngine', Copy) {
+    from engineSource
+    into copiedEngineDir
+}
+
+sourceSets.main.kotlin.srcDir(copiedEngineDir)
+tasks.named('compileKotlin') {
+    dependsOn 'copyKhiproEngine'
+}
+
+def appAssets = rootProject.file('app/src/main/assets')
+def toolDir = projectDir
+
+tasks.register('generateKhiproGlide', JavaExec) {
+    dependsOn 'classes'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass.set('com.monoboard.app.tools.khipro.MainKt')
+    args 'generate',
+        new File(appAssets, 'dicts/main_bn.dict').absolutePath,
+        new File(appAssets, 'bn-khipro.mim').absolutePath,
+        new File(toolDir, 'bn_khipro_glide.tsv').absolutePath,
+        new File(toolDir, 'coverage-report.txt').absolutePath
+}
+
+tasks.register('encodeKhiproGlide', JavaExec) {
+    dependsOn 'classes'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass.set('com.monoboard.app.tools.khipro.MainKt')
+    args 'encode',
+        new File(toolDir, 'bn_khipro_glide.tsv').absolutePath,
+        new File(appAssets, 'dicts/khipro_bn.dict').absolutePath,
+        'bn_BD',
+        'khipro:bn',
+        'Khipro Bengali glide spellings',
+        new File(toolDir, 'dictionary-report.txt').absolutePath
+}
