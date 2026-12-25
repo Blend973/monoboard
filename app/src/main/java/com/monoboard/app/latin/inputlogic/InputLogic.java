@@ -1506,9 +1506,14 @@ public final class InputLogic {
                 }
                 final int numCharsDeleted = mConnection.getExpectedSelectionEnd()
                         - mConnection.getExpectedSelectionStart();
-                mConnection.setSelection(mConnection.getExpectedSelectionEnd(),
-                        mConnection.getExpectedSelectionEnd());
-                mConnection.deleteTextBeforeCursor(numCharsDeleted);
+                // Collapse to the selection start -- the deletion point, where the cursor
+                // already sits for forward deletion (its selection is anchored at the far
+                // end) -- and delete forwards from there. Collapsing to the far end and
+                // deleting backwards made the cursor jump forward over the selection and
+                // then back to the deletion point.
+                mConnection.setSelection(mConnection.getExpectedSelectionStart(),
+                        mConnection.getExpectedSelectionStart());
+                mConnection.deleteTextAfterCursor(numCharsDeleted);
                 StatsUtils.onBackspaceSelectedText(numCharsDeleted);
             } else {
                 // There is no selection, just delete one character.

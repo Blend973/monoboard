@@ -214,7 +214,12 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
             val start = connection.expectedSelectionStart
             val end = connection.expectedSelectionEnd + forwardActualSteps(-multipliedSteps)
             if (end < start) return
-            connection.setSelection(start, end)
+            // Anchor the selection at its far (right) end and keep the active end at the
+            // cursor (start), so the selection extends after the cursor without the cursor
+            // jumping forward over it -- and doesn't have to jump back when deleted.
+            // RichInputConnection normalizes its expected start/end to min/max regardless
+            // of this order, so the swipe math above is unaffected.
+            connection.setSelection(end, start)
             return
         }
         val end = connection.expectedSelectionEnd
@@ -249,7 +254,9 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
         val textAfter = connection.getTextAfterCursor(5000, 0)
         val delta = if (textAfter == null) 1 else moveStepsToCharCount(textAfter, 1)
         if (delta <= 0) return false
-        connection.setSelection(start, start + delta)
+        // Anchor at the far end, active end (= cursor) stays at start: the grapheme to
+        // delete is selected after the cursor, which never jumps forward over it.
+        connection.setSelection(start + delta, start)
         onCodeInput(KeyCode.DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
         return true
     }

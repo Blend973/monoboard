@@ -607,6 +607,21 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         if (DEBUG_PREVIOUS_TEXT) checkConsistencyForDebug();
     }
 
+    /**
+     * Deletes [afterLength] characters after the cursor. The cursor itself does not move:
+     * the expected selection (collapsed at the deletion point) and the before-cursor caches
+     * are unaffected, since they only cover text up to the cursor.
+     */
+    public void deleteTextAfterCursor(final int afterLength) {
+        if (DEBUG_BATCH_NESTING) checkBatchEdit();
+        if (DebugFlags.DEBUG_ENABLED)
+            Log.d(TAG, "deleting "+afterLength+" characters after cursor");
+        if (isConnected()) {
+            mIC.deleteSurroundingText(0, afterLength);
+        }
+        if (DEBUG_PREVIOUS_TEXT) checkConsistencyForDebug();
+    }
+
     public void performEditorAction(final int actionId) {
         mIC = mParent.getCurrentInputConnection();
         if (isConnected()) {
