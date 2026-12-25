@@ -312,21 +312,33 @@ fun moveStepsToCharCount(text: CharSequence, steps: Int): Int {
     }
 }
 
-private const val WORD_SEGMENT = 0
-private const val SEPARATOR_SEGMENT = 1
-private const val OTHER_SEGMENT = 2
+private const val GRAPHEME_LINE_BREAK = 0
+private const val GRAPHEME_WHITESPACE = 1
+private const val GRAPHEME_WORD = 2
+private const val GRAPHEME_PUNCT = 3
+private const val GRAPHEME_OTHER = 4
 
-private class WordSegment(val start: Int, val end: Int, val kind: Int)
+private class Grapheme(val start: Int, val codePoint: Int, val kind: Int)
 
 /**
  * Translates a move of [steps] word units from [fromIndex] in [text] to the resulting index.
  *
- * Word units are partitions of the text around real word/symbol tokens: a token together with
- * the separators following it (leading separators belong to the first unit). Tokens are
- * determined by the word [BreakIterator], with symbol/emoji runs split into grapheme clusters so
- * that emoji sequences (including ZWJ and skin tone sequences) are never torn apart. Separators
- * are never treated as extra steps and falling back to the start/end of the whole text is
- * avoided, so each step moves by exactly one token.
+ * One step moves over exactly one token, where tokens are recognized the way a regex
+ * tokenizer would recognize them (see [getWordStepBoundaries]):
+ * - a word: a run of letters/digits/combining marks/`_` (connector punctuation), allowing
+ *   an apostrophe or hyphen *between* word characters (`don't`, `well-known`,
+ *   `snake_case` stay one word) and a decimal point between digits (`3.14`);
+ * - a symbol element: a maximal run of punctuation/symbol graphemes, treated as literal
+ *   text and as a step of its own (`**`, `](`, `->`, `##`, `...`, `==`);
+ * - any other grapheme (e.g. an emoji sequence): a single grapheme cluster, never torn.
+ *
+ * So a markdown element or a piece of code is never deleted all at once, and several
+ * elements are never merged into one step: `**bold**` steps over `**`, `bold`, `**`;
+ * `[text](url)` over `[`, `text`, `](`, `url`, `)`; `func(a, b)` over `func`, `(`, `a`,
+ * `,`, `b`, `)`. Whitespace after a token rides along with that token's step (it is not a
+ * step of its own). Line starts (the index right after a `\n`/`\r`) are hard boundaries:
+ * a step lands on every line start instead of jumping over the start of a line, and no
+ * token spans lines.
  */
 fun moveWordStepsToIndex(text: CharSequence, fromIndex: Int, steps: Int): Int {
     if (steps == 0 || text.isEmpty()) return fromIndex.coerceIn(0, text.length)
@@ -335,14 +347,12 @@ fun moveWordStepsToIndex(text: CharSequence, fromIndex: Int, steps: Int): Int {
     if (steps > 0) {
         repeat(steps) {
             val next = boundaries.firstOrNull { it > index } ?: return index
-            if (next == index) return index
             index = next
             if (index == text.length) return index
         }
     } else {
         repeat(-steps) {
             val previous = boundaries.lastOrNull { it < index } ?: return index
-            if (previous == index) return index
             index = previous
             if (index == 0) return index
         }
@@ -350,108 +360,96 @@ fun moveWordStepsToIndex(text: CharSequence, fromIndex: Int, steps: Int): Int {
     return index
 }
 
+private fun graphemeKind(codePoint: Int): Int {
+    val type = Character.getType(codePoint)
+    return when {
+        codePoint == '\n'.code || codePoint == '\r'.code -> GRAPHEME_LINE_BREAK
+        Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint) -> GRAPHEME_WHITESPACE
+        // emoji grapheme clusters (ZWJ/skin-tone sequences) are single tokens, checked
+        // before punctuation/symbol runs because their code points are symbols too
+        mightBeEmoji(codePoint) -> GRAPHEME_OTHER
+        Character.isLetterOrDigit(codePoint)
+            || type == Character.NON_SPACING_MARK.toInt()
+            || type == Character.COMBINING_SPACING_MARK.toInt()
+            || type == Character.ENCLOSING_MARK.toInt()
+            || type == Character.CONNECTOR_PUNCTUATION.toInt() -> GRAPHEME_WORD
+        type == Character.DASH_PUNCTUATION.toInt()
+            || type == Character.START_PUNCTUATION.toInt()
+            || type == Character.END_PUNCTUATION.toInt()
+            || type == Character.OTHER_PUNCTUATION.toInt()
+            || type == Character.INITIAL_QUOTE_PUNCTUATION.toInt()
+            || type == Character.FINAL_QUOTE_PUNCTUATION.toInt()
+            || type == Character.MATH_SYMBOL.toInt()
+            || type == Character.CURRENCY_SYMBOL.toInt()
+            || type == Character.MODIFIER_SYMBOL.toInt()
+            || type == Character.OTHER_SYMBOL.toInt() -> GRAPHEME_PUNCT
+        else -> GRAPHEME_OTHER
+    }
+}
+
+/** Whether [cp] may appear *inside* a word token, between the word code points [before] and [after]. */
+private fun isIntraWordConnector(cp: Int, before: Int, after: Int): Boolean = when (cp) {
+    '\''.code, '’'.code, '-'.code, '‐'.code, '‑'.code -> true // don't, well-known
+    '.'.code -> Character.isDigit(before) && Character.isDigit(after) // 3.14
+    else -> false
+}
+
 private fun getWordStepBoundaries(text: CharSequence): IntArray {
     val fullText = text.toString()
-    val wordIterator = BreakIterator.getWordInstance(Locale.getDefault())
-    wordIterator.setText(fullText)
-    val segments = ArrayList<WordSegment>()
-    var start = wordIterator.first()
-    while (start != BreakIterator.DONE) {
-        val end = wordIterator.next()
+    val boundaries = sortedSetOf(0, fullText.length)
+
+    // Split into grapheme clusters first so emoji sequences are never torn apart, then
+    // group clusters into tokens by kind.
+    val graphemes = ArrayList<Grapheme>()
+    val iterator = localBreakIterator
+    iterator.setText(fullText)
+    var pos = iterator.first()
+    while (pos != BreakIterator.DONE) {
+        val end = iterator.next()
         if (end == BreakIterator.DONE) break
-        if (end > start) {
-            val kind = when {
-                containsWordCodePoint(text, start, end) -> WORD_SEGMENT
-                isSeparatorRange(text, start, end) -> SEPARATOR_SEGMENT
-                else -> OTHER_SEGMENT
-            }
-            segments.add(WordSegment(start, end, kind))
+        val cp = fullText.codePointAt(pos)
+        val kind = graphemeKind(cp)
+        graphemes.add(Grapheme(pos, cp, kind))
+        if (kind == GRAPHEME_LINE_BREAK
+            // don't add a line start between '\r' and '\n' of a CRLF pair if the
+            // iterator happened to split them into separate graphemes
+            && !(cp == '\r'.code && end < fullText.length && fullText[end] == '\n')
+        ) {
+            boundaries.add(end)
         }
-        start = end
+        pos = end
     }
 
-    val tokenStarts = ArrayList<Int>()
-    val characterIterator = BreakIterator.getCharacterInstance(Locale.getDefault())
-    characterIterator.setText(fullText)
     var i = 0
-    while (i < segments.size) {
-        val segment = segments[i]
-        when (segment.kind) {
-            WORD_SEGMENT -> {
-                tokenStarts.add(segment.start)
+    while (i < graphemes.size) {
+        val grapheme = graphemes[i]
+        when (grapheme.kind) {
+            GRAPHEME_WORD -> {
+                boundaries.add(grapheme.start)
+                i++
+                while (true) {
+                    while (i < graphemes.size && graphemes[i].kind == GRAPHEME_WORD) i++
+                    val connector = graphemes.getOrNull(i)
+                    val following = graphemes.getOrNull(i + 1)
+                    if (connector == null || following == null || following.kind != GRAPHEME_WORD
+                        || !isIntraWordConnector(connector.codePoint, graphemes[i - 1].codePoint, following.codePoint)
+                    ) break
+                    i++ // consume the intra-word connector; loop then consumes the next word run
+                }
+            }
+            GRAPHEME_PUNCT -> {
+                boundaries.add(grapheme.start)
+                i++
+                while (i < graphemes.size && graphemes[i].kind == GRAPHEME_PUNCT) i++
+            }
+            GRAPHEME_OTHER -> {
+                boundaries.add(grapheme.start)
                 i++
             }
-            OTHER_SEGMENT -> {
-                var runEnd = segment.end
-                var j = i + 1
-                while (j < segments.size && segments[j].kind == OTHER_SEGMENT) {
-                    runEnd = segments[j].end
-                    j++
-                }
-                addGraphemeTokenStarts(characterIterator, segment.start, runEnd, tokenStarts)
-                i = j
-            }
-            else -> i++ // separators are attached to the neighboring token, not a step of their own
+            else -> i++ // whitespace/line breaks ride along with the preceding token
         }
     }
-
-    if (tokenStarts.isEmpty()) return intArrayOf(0, text.length)
-    val boundaries = IntArray(tokenStarts.size + 1)
-    boundaries[0] = 0
-    for (i in 1 until tokenStarts.size) boundaries[i] = tokenStarts[i]
-    boundaries[tokenStarts.size] = text.length
-    return boundaries
-}
-
-private fun addGraphemeTokenStarts(
-    characterIterator: BreakIterator,
-    runStart: Int,
-    runEnd: Int,
-    out: MutableList<Int>
-) {
-    var tokenStart = runStart
-    while (tokenStart < runEnd) {
-        out.add(tokenStart)
-        val next = characterIterator.following(tokenStart)
-        tokenStart = if (next == BreakIterator.DONE || next <= tokenStart || next > runEnd) runEnd else next
-    }
-}
-
-private fun containsWordCodePoint(text: CharSequence, start: Int, end: Int): Boolean {
-    var i = start
-    while (i < end) {
-        val cp = text.codePointAt(i)
-        if (Character.isLetterOrDigit(cp)) return true
-        i += Character.charCount(cp)
-    }
-    return false
-}
-
-private fun isSeparatorRange(text: CharSequence, start: Int, end: Int): Boolean {
-    var i = start
-    while (i < end) {
-        val cp = text.codePointAt(i)
-        if (!isSeparatorCodePoint(cp)) return false
-        i += Character.charCount(cp)
-    }
-    return true
-}
-
-private fun isSeparatorCodePoint(cp: Int): Boolean {
-    if (Character.isWhitespace(cp) || Character.isSpaceChar(cp)) return true
-    return when (Character.getType(cp)) {
-        Character.DASH_PUNCTUATION.toInt(),
-        Character.START_PUNCTUATION.toInt(),
-        Character.END_PUNCTUATION.toInt(),
-        Character.CONNECTOR_PUNCTUATION.toInt(),
-        Character.OTHER_PUNCTUATION.toInt(),
-        Character.MATH_SYMBOL.toInt(),
-        Character.CURRENCY_SYMBOL.toInt(),
-        Character.MODIFIER_SYMBOL.toInt(),
-        Character.CONTROL.toInt(),
-        Character.FORMAT.toInt() -> true
-        else -> false
-    }
+    return boundaries.toIntArray()
 }
 
 fun String.splitOnWhitespace() = SpacedTokens(this).toList()

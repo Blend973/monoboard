@@ -227,8 +227,9 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
         connection.setSelection(start, end)
     }
 
-    // char delta for forward deletion: positive expands the selection to the right,
-    // negative shrinks it from the right (mirrors actualSteps for backward deletion)
+    // char delta for forward deletion by swipe gesture: positive expands the selection
+    // to the right, negative shrinks it from the right (mirrors actualSteps for backward
+    // deletion). Word-by-word mode applies here only -- to the gesture, not to tap typing.
     private fun forwardActualSteps(steps: Int): Int {
         if (settings.current.mDeleteSwipeByWord) {
             return connection.getForwardDeleteCharCount(steps)
@@ -238,13 +239,15 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
         return moveStepsToCharCount(text, steps)
     }
 
-    // shift + tap delete: forward-delete one grapheme (or one word in word mode),
-    // times the delete swipe intensity, by selecting first and deleting the selection
+    // shift + tap delete: forward-delete exactly one grapheme, by selecting first and
+    // deleting the selection. Tap typing never deletes by word: word-by-word deletion is
+    // only for the delete-swipe gesture (onMoveDeletePointer/forwardActualSteps).
     private fun handleForwardDeleteTap(): Boolean {
         inputLogic.finishInput()
         val start = connection.expectedSelectionStart
         if (start < 0) return false
-        val delta = forwardActualSteps(settings.current.mDeleteSwipeIntensity)
+        val textAfter = connection.getTextAfterCursor(5000, 0)
+        val delta = if (textAfter == null) 1 else moveStepsToCharCount(textAfter, 1)
         if (delta <= 0) return false
         connection.setSelection(start, start + delta)
         onCodeInput(KeyCode.DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)

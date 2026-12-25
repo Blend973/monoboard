@@ -484,6 +484,35 @@ public final class InputLogic {
         final boolean wasComposingBeforeCodeInput = mWordComposer.isComposingWord();
         final boolean isKhiproCombiningSpec = "bn_khipro".equals(mWordComposer.getCombiningSpec());
 
+        // Khipro letters are consumed by the combiner, which appends them to whatever is
+        // still composing. With a phantom (auto) space pending -- after a glide or a picked
+        // suggestion -- and a word still composing (e.g. the glide word, whose Bengali text
+        // the combiner buffer still holds), mirror the English non-separator path
+        // (handleNonSpecialCharacterEvent): commit that word first, so the automatic space
+        // lands between the two words and the new letter starts a fresh word. Without this
+        // the new letter merges into the previous word and commitCodePoint(' ') in
+        // handleConsumedEvent replaces the composing word, putting the space before both
+        // words instead of between them.
+        if (isKhiproCombiningSpec && wasComposingBeforeCodeInput
+                && SpaceState.PHANTOM == mSpaceState
+                && !event.isFunctionalKeyEvent()
+                && event.getKeyCode() != KeyCode.DELETE
+                && Character.isValidCodePoint(event.getCodePoint())
+                && !Character.isWhitespace(event.getCodePoint())
+                && !settingsValues.isWordConnector(event.getCodePoint())
+                && !settingsValues.isUsuallyFollowedBySpace(event.getCodePoint())) {
+            mConnection.beginBatchEdit();
+            if (mWordComposer.isCursorFrontOrMiddleOfComposingWord()) {
+                unlearnWord(mWordComposer.getTypedWord(), settingsValues,
+                        DictionaryFacilitator.UnlearnEvent.BACKSPACE);
+                resetEntireInputState(mConnection.getExpectedSelectionStart(),
+                        mConnection.getExpectedSelectionEnd(), true /* clearSuggestionStrip */);
+            } else {
+                commitTyped(settingsValues, LastComposedWord.NOT_A_SEPARATOR);
+            }
+            mConnection.endBatchEdit();
+        }
+
         Event processedEvent = mWordComposer.processEvent(event);
 
         // Khipro deletes the last composing character by emitting a synthetic space (see
@@ -582,7 +611,14 @@ public final class InputLogic {
                 mWordComposer.setRejectedBatchModeSuggestion(selectedText.toString());
         }
         final int codePointBeforeCursor = mConnection.getCodePointBeforeCursor();
-        if (Character.isLetterOrDigit(codePointBeforeCursor)
+        // isWordCodePoint (unlike isLetterOrDigit) also covers combining spacing marks, and
+        // non-spacing/enclosing marks cover e.g. the Bengali virama: Khipro words often end
+        // in a vowel sign or virama rather than a letter, and missing those made the
+        // auto-space before a glide silently not apply after such words.
+        if (settingsValues.isWordCodePoint(codePointBeforeCursor)
+                || Character.isLetterOrDigit(codePointBeforeCursor)
+                || Character.getType(codePointBeforeCursor) == Character.NON_SPACING_MARK
+                || Character.getType(codePointBeforeCursor) == Character.ENCLOSING_MARK
                 || settingsValues.isUsuallyFollowedBySpace(codePointBeforeCursor)) {
             // autoShiftHasBeenOverridden is weird
             // before switching CapsMode to enum, it was CapsMode != autoCapsState
